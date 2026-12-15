@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "RideOn-Drivo",
+  "short_name": "RideOn-Drivo",
+  "description": "บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง Grab / Bolt",
+  "lang": "th",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f1612",
+  "theme_color": "#1f1612",
+  "icons": [
+    { "src": "./SharkDrive.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./SharkDrive.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

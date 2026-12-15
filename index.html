@@ -3,14 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>บัญชีคนขับ</title>
-<meta name="theme-color" content="#121418">
-<meta name="color-scheme" content="dark">
+<title>RideOn-Drivo</title>
+<meta name="application-name" content="RideOn-Drivo">
+<meta name="theme-color" content="#1f1612">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="บัญชีคนขับ">
-<meta name="description" content="บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง Grab / Bolt เก็บข้อมูลในเครื่อง">
+<meta name="apple-mobile-web-app-title" content="RideOn-Drivo">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./SharkDrive.png">
+<link rel="icon" type="image/png" href="./SharkDrive.png">
+<script>
+  /* ตั้งธีมก่อนวาดหน้า กันจอวาบ: มืด / สว่าง / ตามเครื่อง (ค่าเริ่มต้น) */
+  (function () { try {
+    var p = localStorage.getItem('driver-ledger:theme');
+    var dark = p === 'dark' || (p !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  } catch (e) {} })();
+</script>
+<meta name="description" content="RideOn-Drivo — บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง Grab / Bolt เก็บข้อมูลในเครื่อง">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,27 +37,41 @@
         sans: ['"Noto Sans Thai"', 'Sarabun', 'system-ui', 'sans-serif'],
         display: ['"Chakra Petch"', '"Noto Sans Thai"', 'system-ui', 'sans-serif']
       },
-      colors: {
-        ink: '#121418', panel: '#1a1d23', panel2: '#23272f', line: '#2e333c',
-        mute: '#8f96a3', paper: '#eceae4', amber: '#ffb224', inc: '#4fd1b5', exp: '#ff7a6b'
-      }
+      colors: Object.fromEntries(['ink','panel','panel2','line','mute','paper','well','gold','btn','btnink','inc','inc2','exp','expink','tan']
+        .map(n => [n, `rgb(var(--${n}) / <alpha-value>)`]))
     } }
   };
 </script>
 <style>
-  html, body { background: #121418; overscroll-behavior-y: none; }
+  /* จานสี: น้ำตาล = พื้น/การ์ด/เส้น · เหลือง = ยอดสำคัญ · ส้ม = ปุ่มหลัก/รายจ่าย · เขียว = รายรับ/ความคืบหน้า */
+  :root, [data-theme=dark] {
+    color-scheme: dark;
+    --ink: 31 22 18; --panel: 42 31 25; --panel2: 53 40 31; --line: 74 57 45; --well: 23 15 11;
+    --mute: 169 147 127; --paper: 243 233 220;
+    --gold: 242 199 92; --btn: 238 143 47; --btnink: 36 21 10;
+    --inc: 127 198 143; --inc2: 111 190 175; --exp: 238 127 87; --expink: 36 13 6; --tan: 201 165 122;
+    --glow: 0 0 22px rgba(242,199,92,.35);
+  }
+  [data-theme=light] {
+    color-scheme: light;
+    --ink: 246 236 221; --panel: 252 245 232; --panel2: 239 226 205; --line: 220 199 168; --well: 233 216 190;
+    --mute: 125 102 80; --paper: 58 42 30;
+    --gold: 138 94 0; --btn: 232 137 43; --btnink: 42 21 5;
+    --inc: 47 125 74; --inc2: 38 130 118; --exp: 184 73 42; --expink: 255 244 236; --tan: 160 120 74;
+    --glow: none;
+  }
+  html, body { background: rgb(var(--ink)); overscroll-behavior-y: none; }
   body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
   .num { font-family: 'Chakra Petch', 'Noto Sans Thai', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-  input[type=date] { color-scheme: dark; }
-  input::placeholder { color: #4a505b; }
-  .glow { text-shadow: 0 0 22px rgba(255,178,36,.38); }
-  .leader { flex: 1; border-bottom: 2px dotted #343a44; margin: 0 8px; transform: translateY(-4px); }
+  input::placeholder { color: rgb(var(--mute) / .5); }
+  .glow { text-shadow: var(--glow); }
+  .leader { flex: 1; border-bottom: 2px dotted rgb(var(--line)); margin: 0 8px; transform: translateY(-4px); }
   .seg { transition: background-color .25s, box-shadow .25s; }
   .press:active { transform: scale(.97); }
   .sheet-in { animation: sheet .22s ease-out; }
   @keyframes sheet { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
   @media (prefers-reduced-motion: reduce) { .sheet-in { animation: none } .seg { transition: none } }
-  :focus-visible { outline: 2px solid #ffb224; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid rgb(var(--btn)); outline-offset: 2px; }
 </style>
 </head>
 <body class="bg-ink text-paper font-sans antialiased">
@@ -59,9 +85,9 @@
   <div class="mx-auto max-w-lg flex items-center gap-3 rounded-3xl bg-panel2/95 backdrop-blur border border-line p-2 pl-5 shadow-2xl">
     <div class="leading-tight">
       <div class="text-xs text-mute">เหลือสุทธิวันนี้</div>
-      <div id="barNet" class="num text-xl font-bold text-amber">฿0</div>
+      <div id="barNet" class="num text-xl font-bold text-gold">฿0</div>
     </div>
-    <button data-act="save" id="saveBtn" class="press ml-auto h-14 px-8 rounded-2xl bg-amber text-ink text-lg font-bold">บันทึก</button>
+    <button data-act="save" id="saveBtn" class="press ml-auto h-14 px-8 rounded-2xl bg-btn text-btnink text-lg font-bold">บันทึก</button>
   </div>
 </div>
 
@@ -206,6 +232,25 @@ const ui = {
 };
 let charts = [];
 
+/* ---------- ธีม: มืด / สว่าง / ตามเครื่อง (เก็บใน LocalStorage แยกจากข้อมูลรายการ) ---------- */
+const THEME_KEY = 'driver-ledger:theme', THEMES = ['dark', 'light', 'system'];
+let themePref = 'system';
+try { const t = localStorage.getItem(THEME_KEY); if (THEMES.includes(t)) themePref = t; } catch (err) {}
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+const effTheme = () => themePref === 'system' ? (mq.matches ? 'dark' : 'light') : themePref;
+function applyTheme() {
+  const t = effTheme();
+  document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#1f1612' : '#f6ecdd';
+}
+function setTheme(v) {
+  if (!THEMES.includes(v)) return;
+  themePref = v; try { localStorage.setItem(THEME_KEY, v); } catch (err) {}
+  applyTheme(); render(true);
+}
+const onSystemTheme = () => { if (themePref === 'system') { applyTheme(); render(true); } };
+if (mq.addEventListener) mq.addEventListener('change', onSystemTheme); else if (mq.addListener) mq.addListener(onSystemTheme);
+
 /* ---------- UI ชิ้นย่อย ---------- */
 const ICON = {
   dash: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
@@ -219,7 +264,7 @@ const BTN_GHOST = 'press h-14 rounded-2xl bg-panel2 border border-line text-base
 
 function renderNav() {
   $('#nav').innerHTML = NAV.map(([k, label]) => `
-    <button data-act="tab" data-tab="${k}" class="press h-[68px] flex flex-col items-center justify-center gap-1 ${ui.tab === k ? 'text-amber' : 'text-mute'}" ${ui.tab === k ? 'aria-current="page"' : ''}>
+    <button data-act="tab" data-tab="${k}" class="press h-[68px] flex flex-col items-center justify-center gap-1 ${ui.tab === k ? 'text-gold' : 'text-mute'}" ${ui.tab === k ? 'aria-current="page"' : ''}>
       <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="${ui.tab === k ? 2.4 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>
       <span class="text-[11px] font-medium">${label}</span>
     </button>`).join('');
@@ -227,8 +272,8 @@ function renderNav() {
 
 function toast(msg, o = {}) {
   const el = $('#toast');
-  el.innerHTML = `<div class="sheet-in mx-auto max-w-lg flex items-center gap-3 rounded-2xl px-4 py-3 border ${o.err ? 'bg-[#3a1d1b] border-exp/50 text-exp' : 'bg-panel2 border-line text-paper'} shadow-2xl pointer-events-auto">
-    <span class="flex-1 text-sm">${esc(msg)}</span>${o.action ? `<button id="toastAct" class="press h-10 px-4 rounded-xl bg-amber text-ink text-sm font-bold">${esc(o.action.label)}</button>` : ''}</div>`;
+  el.innerHTML = `<div class="sheet-in mx-auto max-w-lg flex items-center gap-3 rounded-2xl px-4 py-3 border ${o.err ? 'bg-panel2 border-exp/60 text-exp' : 'bg-panel2 border-line text-paper'} shadow-2xl pointer-events-auto">
+    <span class="flex-1 text-sm">${esc(msg)}</span>${o.action ? `<button id="toastAct" class="press h-10 px-4 rounded-xl bg-btn text-btnink text-sm font-bold">${esc(o.action.label)}</button>` : ''}</div>`;
   el.classList.remove('hidden');
   if (o.action) $('#toastAct').onclick = () => { o.action.fn(); el.classList.add('hidden'); };
   clearTimeout(toast.t);
@@ -247,7 +292,10 @@ function ask({ title, body, buttons }) {
     el.onclick = ev => { const b = ev.target.closest('[data-i]'); if (b) close(buttons[+b.dataset.i].value); else if (ev.target === el) close(null); };
   });
 }
-const PRIMARY = 'bg-amber text-ink', DANGER = 'bg-exp text-ink';
+const PRIMARY = 'bg-btn text-btnink', DANGER = 'bg-exp text-expink';
+
+/* อ่านสีจากธีมปัจจุบัน (ใช้กับกราฟ/เกจ) */
+const C = (n, a = 1) => `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim().split(/\s+/).join(',')},${a})`;
 
 const tile = (label, value, sub = '') => `
   <div class="flex items-baseline py-2.5"><span class="text-[15px]">${label}</span><span class="leader"></span>
@@ -259,8 +307,8 @@ function viewDashboard() {
   const isCur = y === now0.getFullYear() && m === now0.getMonth();
   const lit = Math.min(24, Math.floor(d.pct / (100 / 24) + (d.pct > 0 && d.pct < 100 / 24 ? 1 : 0)));
   const segs = Array.from({ length: 24 }, (_, i) => {
-    const on = i < lit, col = i < 8 ? '#ff7a6b' : i < 16 ? '#ffb224' : '#4fd1b5';
-    return `<span class="seg h-6 flex-1 rounded-[3px]" style="background:${on ? col : '#252a32'};${on ? `box-shadow:0 0 8px ${col}55` : ''}"></span>`;
+    const on = i < lit, col = i < 8 ? C('exp') : i < 16 ? C('gold') : C('inc');
+    return `<span class="seg h-6 flex-1 rounded-[3px]" style="background:${on ? col : C('line', .55)};${on ? `box-shadow:0 0 8px ${C('gold', .25)}` : ''}"></span>`;
   }).join('');
   const basisTxt = s.goalBasis === 'net' ? 'เหลือสุทธิ' : 'รายได้รวม';
   const goalLine = d.goal <= 0 ? 'ตั้งเป้าหมายได้ที่หน้าตั้งค่า'
@@ -274,15 +322,15 @@ function viewDashboard() {
     <button data-act="monthPrev" class="${CIRCLE_BTN}" aria-label="เดือนก่อนหน้า">‹</button>
     <div class="flex-1 text-center">
       <div class="text-xl font-bold num">${TH_MONTHS[m]} ${y}</div>
-      ${isCur ? '' : '<button data-act="monthNow" class="text-sm text-amber font-medium py-1">กลับไปเดือนนี้</button>'}
+      ${isCur ? '' : '<button data-act="monthNow" class="text-sm text-gold font-medium py-1">กลับไปเดือนนี้</button>'}
     </div>
     <button data-act="monthNext" class="${CIRCLE_BTN}" aria-label="เดือนถัดไป">›</button>
   </header>
 
   <section class="rounded-[28px] bg-panel border border-line p-4">
     <div class="flex items-center justify-between text-sm text-mute"><span>เหลือสุทธิเดือนนี้</span><span>${d.work} วันทำงาน</span></div>
-    <div class="mt-2 rounded-2xl bg-[#0b0d10] border border-line px-4 py-3 text-right shadow-inner">
-      <span class="num glow text-[44px] leading-none font-bold ${T.net < 0 ? 'text-exp' : 'text-amber'}">${baht(T.net)}</span>
+    <div class="mt-2 rounded-2xl bg-well border border-line px-4 py-3 text-right shadow-inner">
+      <span class="num glow text-[44px] leading-none font-bold ${T.net < 0 ? 'text-exp' : 'text-gold'}">${baht(T.net)}</span>
     </div>
     <div class="mt-3 grid grid-cols-2 gap-3">
       <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">รายได้รวม</div><div class="num text-xl font-semibold text-inc">${baht(T.income)}</div></div>
@@ -298,7 +346,7 @@ function viewDashboard() {
   ${d.rows.length === 0 ? `
   <section class="mt-4 rounded-3xl border border-dashed border-line p-6 text-center">
     <p class="text-mute">ยังไม่มีรายการในเดือนนี้</p>
-    <button data-act="tab" data-tab="rec" class="press mt-3 h-14 px-8 rounded-2xl bg-amber text-ink font-bold text-lg">บันทึกรายการแรก</button>
+    <button data-act="tab" data-tab="rec" class="press mt-3 h-14 px-8 rounded-2xl bg-btn text-btnink font-bold text-lg">บันทึกรายการแรก</button>
   </section>` : `
 
   <section class="mt-5">
@@ -333,7 +381,7 @@ function viewDashboard() {
       const a = parseISO(w.from), b = parseISO(w.to);
       return `<div class="rounded-2xl bg-panel border border-line px-4 py-3">
         <div class="flex items-baseline justify-between"><span class="font-semibold">สัปดาห์ที่ ${w.week} <span class="text-xs font-normal text-mute">${a.getDate()}–${b.getDate()} ${TH_MON_S[b.getMonth()]}</span></span>
-        <span class="num font-semibold ${w.net < 0 ? 'text-exp' : 'text-amber'}">${baht(w.net)}</span></div>
+        <span class="num font-semibold ${w.net < 0 ? 'text-exp' : 'text-gold'}">${baht(w.net)}</span></div>
         <div class="mt-2 h-2 rounded-full bg-panel2 overflow-hidden"><div class="h-full rounded-full bg-inc" style="width:${p}%"></div></div>
         <div class="mt-1 flex justify-between text-xs text-mute"><span>ได้ ${baht(w.income)} · จ่าย ${baht(w.expense)}</span><span>${fmt(weeklyGoal > 0 ? v / weeklyGoal * 100 : 0, 0)}% ของเป้า</span></div>
       </div>`;
@@ -348,28 +396,28 @@ function drawCharts() {
   const cd = $('#chDaily'), cs = $('#chSrc');
   if (!cd || !cs) return;
   const d = monthData(ui.month.y, ui.month.m);
-  Chart.defaults.color = '#8f96a3';
+  Chart.defaults.color = C('mute');
   Chart.defaults.font.family = '"Noto Sans Thai", system-ui, sans-serif';
-  Chart.defaults.borderColor = '#2e333c';
+  Chart.defaults.borderColor = C('line', .7);
   const labels = Array.from({ length: d.dim }, (_, i) => i + 1);
   const byDay = new Map(d.rows.map(r => [parseISO(r.e.date).getDate(), r.c]));
   const get = (k) => labels.map(x => byDay.get(x) ? byDay.get(x)[k] : 0);
   const tipFmt = c => ` ${c.dataset.label}: ${baht(c.parsed.y ?? c.parsed)}`;
   charts.push(new Chart(cd, {
     data: { labels, datasets: [
-      { type: 'bar', label: 'รายได้', data: get('income'), backgroundColor: '#4fd1b5', borderRadius: 3, order: 2 },
-      { type: 'bar', label: 'รายจ่าย', data: get('expense'), backgroundColor: '#ff7a6b', borderRadius: 3, order: 2 },
-      { type: 'line', label: 'เหลือสุทธิ', data: get('net'), borderColor: '#ffb224', backgroundColor: '#ffb224', pointRadius: 2, borderWidth: 2, tension: .25, order: 1 }
+      { type: 'bar', label: 'รายได้', data: get('income'), backgroundColor: C('inc'), borderRadius: 3, order: 2 },
+      { type: 'bar', label: 'รายจ่าย', data: get('expense'), backgroundColor: C('exp'), borderRadius: 3, order: 2 },
+      { type: 'line', label: 'เหลือสุทธิ', data: get('net'), borderColor: C('gold'), backgroundColor: C('gold'), pointRadius: 2, borderWidth: 2, tension: .25, order: 1 }
     ] },
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { title: i => `วันที่ ${i[0].label}`, label: tipFmt } } },
       scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { ticks: { callback: v => fmt(v, 0) } } } }
   }));
   const T = d.T;
-  const src = [['Grab', T.grab, '#4fd1b5'], ['อิน Grab (หักค่าคอม)', T.inNet, '#3aa6c9'], ['Bolt', T.bolt, '#ffb224'], ['แอพอื่นๆ', T.otherApps, '#b794f4'], ['งานนอก/ทิป/อื่นๆ', T.extra, '#ff7a6b']].filter(x => x[1] > 0);
+  const src = [['Grab', T.grab, C('inc')], ['อิน Grab (หักค่าคอม)', T.inNet, C('inc2')], ['Bolt', T.bolt, C('gold')], ['แอพอื่นๆ', T.otherApps, C('tan')], ['งานนอก/ทิป/อื่นๆ', T.extra, C('btn')]].filter(x => x[1] > 0);
   if (src.length) charts.push(new Chart(cs, {
     type: 'doughnut',
-    data: { labels: src.map(x => x[0]), datasets: [{ data: src.map(x => x[1]), backgroundColor: src.map(x => x[2]), borderColor: '#1a1d23', borderWidth: 3 }] },
+    data: { labels: src.map(x => x[0]), datasets: [{ data: src.map(x => x[1]), backgroundColor: src.map(x => x[2]), borderColor: C('panel'), borderWidth: 3 }] },
     options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
       plugins: { legend: { position: 'right', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${baht(c.parsed)}` } } } }
   }));
@@ -386,7 +434,7 @@ const field = (k, label, hint = '', hintId = '') => `
   <label class="block">
     <span class="flex items-baseline justify-between"><span class="text-[15px] font-medium">${label}</span><span class="text-xs text-mute" ${hintId ? `id="${hintId}"` : ''}>${hint}</span></span>
     <input data-k="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" value="${ui.draft[k] ? ui.draft[k] : ''}"
-      class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/40">
+      class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40">
   </label>`;
 
 function viewRecord() {
@@ -400,7 +448,7 @@ function viewRecord() {
   </header>
   <div class="mt-2 mb-5 flex items-center justify-center gap-2 text-sm text-mute">
     <span>${TH_DAYS[dt.getDay()]} · สัปดาห์ที่ ${isoWeek(dt).week}</span>
-    ${exists ? '<span class="rounded-full bg-amber/15 text-amber px-3 py-0.5 text-xs font-semibold">มีบันทึกแล้ว กำลังแก้ไข</span>' : ''}
+    ${exists ? '<span class="rounded-full bg-gold/15 text-gold px-3 py-0.5 text-xs font-semibold">มีบันทึกแล้ว กำลังแก้ไข</span>' : ''}
   </div>
 
   <h2 class="text-base font-bold mb-2">รายได้</h2>
@@ -438,7 +486,7 @@ function updateSummary() {
   set('sInNet', baht(c.inNet)); set('sApp', baht(c.appIncome)); set('sExtra', baht(c.extra)); set('sIncome', baht(c.income));
   set('sFuel', baht(c.fuelCost)); set('sExpense', baht(c.expense)); set('sPerKm', baht(c.perKm)); set('sFuelKm', baht(c.fuelPerKm));
   set('h1', `${s.fuel1Unit} · ${baht(ui.draft.fuel1 * s.fuel1Rate)}`); set('h2', `${s.fuel2Unit} · ${baht(ui.draft.fuel2 * s.fuel2Rate)}`);
-  const bn = $('#barNet'); bn.textContent = baht(c.net); bn.className = `num text-xl font-bold ${c.net < 0 ? 'text-exp' : 'text-amber'}`;
+  const bn = $('#barNet'); bn.textContent = baht(c.net); bn.className = `num text-xl font-bold ${c.net < 0 ? 'text-exp' : 'text-gold'}`;
 }
 
 /* ---------- หน้าประวัติ ---------- */
@@ -456,7 +504,7 @@ function viewHistory() {
   <div class="mt-3 grid grid-cols-3 gap-2 text-center">
     <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">รายได้</div><div class="num font-semibold text-inc">${baht(sum.i)}</div></div>
     <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">รายจ่าย</div><div class="num font-semibold text-exp">${baht(sum.x)}</div></div>
-    <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">เหลือ</div><div class="num font-semibold text-amber">${baht(sum.n)}</div></div>
+    <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">เหลือ</div><div class="num font-semibold text-gold">${baht(sum.n)}</div></div>
   </div>
   <div class="mt-4 grid gap-3">
   ${list.length === 0 ? `<div class="rounded-3xl border border-dashed border-line p-8 text-center text-mute">ไม่มีรายการในช่วงนี้</div>` : list.map(e => {
@@ -467,7 +515,7 @@ function viewHistory() {
         <div class="flex-1 grid grid-cols-3 gap-2 text-right">
           <div><div class="text-[11px] text-mute">ได้</div><div class="num font-semibold text-inc">${fmt(c.income, 0)}</div></div>
           <div><div class="text-[11px] text-mute">จ่าย</div><div class="num font-semibold text-exp">${fmt(c.expense, 0)}</div></div>
-          <div><div class="text-[11px] text-mute">เหลือ</div><div class="num font-bold ${c.net < 0 ? 'text-exp' : 'text-amber'}">${fmt(c.net, 0)}</div></div>
+          <div><div class="text-[11px] text-mute">เหลือ</div><div class="num font-bold ${c.net < 0 ? 'text-exp' : 'text-gold'}">${fmt(c.net, 0)}</div></div>
         </div>
       </div>
       <div class="mt-2 text-xs text-mute">${fmt(e.km, 1)} กม. · ${fmt(e.hours, 1)} ชม. · ${baht(c.perHour)}/ชม.</div>
@@ -483,7 +531,7 @@ function viewHistory() {
 const sInput = (key, label, o = {}) => `
   <label class="block"><span class="text-sm text-mute">${label}</span>
   <input data-s="${key}" ${o.text ? '' : 'inputmode="decimal"'} autocomplete="off" value="${esc(db.settings[key])}"
-    class="mt-1 w-full h-14 rounded-2xl bg-panel2 border border-line px-4 ${o.text ? 'text-lg' : 'text-right num text-xl font-semibold'} text-paper focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/40"></label>`;
+    class="mt-1 w-full h-14 rounded-2xl bg-panel2 border border-line px-4 ${o.text ? 'text-lg' : 'text-right num text-xl font-semibold'} text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40"></label>`;
 let installEvt = null;
 
 function viewSettings() {
@@ -493,7 +541,15 @@ function viewSettings() {
   <h1 class="text-2xl font-bold">ตั้งค่า</h1>
   <p class="text-sm text-mute mt-1">แก้ไขแล้วบันทึกอัตโนมัติ และคำนวณรายการทั้งหมดใหม่ทันที</p>
 
-  <section class="mt-5 rounded-3xl bg-panel border border-line p-4 grid gap-4">
+  <section class="mt-5 rounded-3xl bg-panel border border-line p-4 grid gap-3">
+    <h2 class="font-bold">ธีม</h2>
+    <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="เลือกธีม">
+      ${[['dark', 'มืด'], ['light', 'สว่าง'], ['system', 'ตามเครื่อง']].map(([v, l]) => `<button data-act="theme" data-v="${v}" role="radio" aria-checked="${themePref === v}" class="press h-14 rounded-2xl border font-semibold ${themePref === v ? 'bg-btn text-btnink border-btn' : 'bg-panel2 border-line'}">${l}</button>`).join('')}
+    </div>
+    ${themePref === 'system' ? `<p class="text-xs text-mute">ตอนนี้เครื่องใช้โหมด${effTheme() === 'dark' ? 'มืด' : 'สว่าง'} แอปจะเปลี่ยนตามอัตโนมัติ</p>` : ''}
+  </section>
+
+  <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-4">
     <h2 class="font-bold">ค่าคอมมิชชัน</h2>
     ${sInput('commission', 'เรทหักจาก "อิน Grab" (%)')}
   </section>
@@ -514,7 +570,7 @@ function viewSettings() {
     <div>
       <div class="text-sm text-mute">นับความคืบหน้าเป้าจาก</div>
       <div class="mt-1 grid grid-cols-2 gap-2">
-        ${[['income', 'รายได้รวม'], ['net', 'เหลือสุทธิ']].map(([v, l]) => `<button data-act="basis" data-v="${v}" class="press h-14 rounded-2xl border font-semibold ${s.goalBasis === v ? 'bg-amber text-ink border-amber' : 'bg-panel2 border-line'}">${l}</button>`).join('')}
+        ${[['income', 'รายได้รวม'], ['net', 'เหลือสุทธิ']].map(([v, l]) => `<button data-act="basis" data-v="${v}" class="press h-14 rounded-2xl border font-semibold ${s.goalBasis === v ? 'bg-btn text-btnink border-btn' : 'bg-panel2 border-line'}">${l}</button>`).join('')}
       </div>
     </div>
     ${sInput('loanDefault', 'เช่าซื้อ/ผ่อนต่อวัน — ใส่ให้อัตโนมัติในรายการใหม่ (บาท)')}
@@ -525,13 +581,13 @@ function viewSettings() {
     <p class="text-sm text-mute">ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้ (${n} รายการ) ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง ข้อมูลจะหาย แนะนำให้สำรองเป็นระยะ</p>
     <button data-act="exportCsv" class="${BTN_GHOST}">ส่งออก .csv (เปิดใน Google Sheets / Excel)</button>
     <button data-act="exportJson" class="${BTN_GHOST}">สำรองข้อมูล .json</button>
-    <button data-act="importJson" class="press h-14 rounded-2xl bg-amber text-ink font-bold">นำเข้าไฟล์ .json เพื่อกู้คืน</button>
+    <button data-act="importJson" class="press h-14 rounded-2xl bg-btn text-btnink font-bold">นำเข้าไฟล์ .json เพื่อกู้คืน</button>
     <button data-act="clearAll" class="press h-12 rounded-2xl text-exp text-sm font-semibold">ลบข้อมูลทั้งหมด</button>
   </section>
 
   <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-3">
     <h2 class="font-bold">ติดตั้งบนหน้าจอโทรศัพท์</h2>
-    ${installEvt ? `<button data-act="install" class="press h-14 rounded-2xl bg-amber text-ink font-bold">ติดตั้งแอป</button>` : ''}
+    ${installEvt ? `<button data-act="install" class="press h-14 rounded-2xl bg-btn text-btnink font-bold">ติดตั้งแอป</button>` : ''}
     <p class="text-sm text-mute leading-relaxed">${isIOS
       ? 'iPhone/iPad: เปิดหน้านี้ใน Safari → กดปุ่มแชร์ → เลือก "เพิ่มลงในหน้าจอโฮม"'
       : 'Android: เปิดใน Chrome → เมนู ⋮ → "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"'}</p>
@@ -632,6 +688,7 @@ const actions = {
     ui.recDate = b.dataset.date; ui.draft = null; ui.tab = 'rec'; render();
   },
   async histDel(b) { await deleteEntry(b.dataset.date); },
+  theme(b) { setTheme(b.dataset.v); },
   basis(b) { db.settings.goalBasis = b.dataset.v; save(); render(true); },
   exportCsv, exportJson,
   importJson() { $('#importFile').click(); },
@@ -681,36 +738,16 @@ document.addEventListener('change', ev => {
 });
 document.addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.k) setTimeout(() => ev.target.select(), 0); });
 
-/* ---------- PWA (เบื้องต้น) ---------- */
-function makeIcon(size) {
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const x = c.getContext('2d');
-  x.fillStyle = '#121418'; x.fillRect(0, 0, size, size);
-  x.fillStyle = '#0b0d10'; x.beginPath(); x.roundRect(size * .14, size * .3, size * .72, size * .4, size * .08); x.fill();
-  x.strokeStyle = '#2e333c'; x.lineWidth = size * .012; x.stroke();
-  x.fillStyle = '#ffb224'; x.shadowColor = 'rgba(255,178,36,.6)'; x.shadowBlur = size * .05;
-  x.font = `700 ${size * .34}px "Chakra Petch", "Noto Sans Thai", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText('฿', size / 2, size * .51);
-  return c.toDataURL('image/png');
-}
+/* ---------- PWA ----------
+   ชื่อและไอคอนมาจาก manifest.json + SharkDrive.png (ลิงก์อยู่ใน <head>) ส่วน sw.js ใช้เปิดออฟไลน์ */
 function setupPWA() {
-  try {
-    const i192 = makeIcon(192), i512 = makeIcon(512), i180 = makeIcon(180);
-    document.head.insertAdjacentHTML('beforeend', `<link rel="apple-touch-icon" href="${i180}"><link rel="icon" type="image/png" href="${i192}">`);
-    if (!/^https?:$/.test(location.protocol)) return; // manifest/service worker ใช้ได้เมื่อเปิดผ่าน http(s) เท่านั้น
-    const manifest = { name: 'บัญชีรายรับ-รายจ่ายคนขับ', short_name: 'บัญชีคนขับ', description: 'บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง', lang: 'th',
-      start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^/]*$/, ''), display: 'standalone', orientation: 'portrait',
-      background_color: '#121418', theme_color: '#121418',
-      icons: [{ src: i192, sizes: '192x192', type: 'image/png' }, { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
-    const link = document.createElement('link'); link.rel = 'manifest';
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
-    document.head.appendChild(link);
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // มีไฟล์ sw.js วางข้างกัน = ใช้ออฟไลน์ได้
-  } catch (err) { /* PWA เป็นส่วนเสริม ไม่กระทบการทำงานหลัก */ }
+  try { if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+  catch (err) { /* ส่วนเสริม ไม่กระทบการทำงานหลัก */ }
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ui.tab === 'set') render(true); });
 
 /* ---------- เริ่มทำงาน ---------- */
+applyTheme();
 load();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 render();
