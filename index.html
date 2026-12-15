@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>บัญชีคนขับ</title>
+<meta name="theme-color" content="#121418">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="บัญชีคนขับ">
+<meta name="description" content="บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง Grab / Bolt เก็บข้อมูลในเครื่อง">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  window.tailwind = window.tailwind || {};
+  tailwind.config = {
+    theme: { extend: {
+      fontFamily: {
+        sans: ['"Noto Sans Thai"', 'Sarabun', 'system-ui', 'sans-serif'],
+        display: ['"Chakra Petch"', '"Noto Sans Thai"', 'system-ui', 'sans-serif']
+      },
+      colors: {
+        ink: '#121418', panel: '#1a1d23', panel2: '#23272f', line: '#2e333c',
+        mute: '#8f96a3', paper: '#eceae4', amber: '#ffb224', inc: '#4fd1b5', exp: '#ff7a6b'
+      }
+    } }
+  };
+</script>
+<style>
+  html, body { background: #121418; overscroll-behavior-y: none; }
+  body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+  .num { font-family: 'Chakra Petch', 'Noto Sans Thai', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  input[type=date] { color-scheme: dark; }
+  input::placeholder { color: #4a505b; }
+  .glow { text-shadow: 0 0 22px rgba(255,178,36,.38); }
+  .leader { flex: 1; border-bottom: 2px dotted #343a44; margin: 0 8px; transform: translateY(-4px); }
+  .seg { transition: background-color .25s, box-shadow .25s; }
+  .press:active { transform: scale(.97); }
+  .sheet-in { animation: sheet .22s ease-out; }
+  @keyframes sheet { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .sheet-in { animation: none } .seg { transition: none } }
+  :focus-visible { outline: 2px solid #ffb224; outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-ink text-paper font-sans antialiased">
+
+<div class="mx-auto max-w-lg min-h-screen">
+  <main id="view" class="px-4 pt-[calc(env(safe-area-inset-top)+14px)] pb-[calc(env(safe-area-inset-bottom)+112px)]"></main>
+</div>
+
+<!-- แถบบันทึก (เฉพาะหน้าบันทึกรายการ) -->
+<div id="saveBar" class="hidden fixed inset-x-0 z-20 bottom-[calc(68px+env(safe-area-inset-bottom))] px-3">
+  <div class="mx-auto max-w-lg flex items-center gap-3 rounded-3xl bg-panel2/95 backdrop-blur border border-line p-2 pl-5 shadow-2xl">
+    <div class="leading-tight">
+      <div class="text-xs text-mute">เหลือสุทธิวันนี้</div>
+      <div id="barNet" class="num text-xl font-bold text-amber">฿0</div>
+    </div>
+    <button data-act="save" id="saveBtn" class="press ml-auto h-14 px-8 rounded-2xl bg-amber text-ink text-lg font-bold">บันทึก</button>
+  </div>
+</div>
+
+<!-- เมนูล่าง -->
+<nav class="fixed bottom-0 inset-x-0 z-30 bg-ink/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)]">
+  <div class="mx-auto max-w-lg grid grid-cols-4" id="nav"></div>
+</nav>
+
+<div id="toast" class="hidden fixed z-50 inset-x-0 bottom-[calc(150px+env(safe-area-inset-bottom))] px-4 pointer-events-none"></div>
+<div id="modal" class="hidden fixed inset-0 z-50 bg-black/70 items-end justify-center"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script>
+/* ============================================================
+   บัญชีคนขับ — บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง
+   โครงสร้างคอลัมน์/สูตรอ้างอิงจากชีต "บันทึกรายได้" (ชีตรายวัน/สัปดาห์/เดือน)
+   ============================================================ */
+
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MON_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const TH_DAYS_S = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayISO = () => iso(new Date());
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, max = 2) => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: max });
+const baht = n => (n < 0 ? '-' : '') + '฿' + fmt(Math.abs(n));
+const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseISO(s)) === s;
+
+function isoWeek(d) { // สัปดาห์แบบ ISO (จันทร์–อาทิตย์) ตรงกับชีต
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const y = t.getUTCFullYear();
+  return { week: Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7), year: y };
+}
+
+/* ---------- ข้อมูล & LocalStorage ---------- */
+const KEY = 'driver-ledger:v1';
+const DEFAULTS = {
+  commission: 3,                         // % หักจาก "อิน Grab" (สูตร รวมอิน-3%)
+  fuel1Name: 'ค่าไฟ', fuel1Unit: 'หน่วย', fuel1Rate: 5,
+  fuel2Name: 'ค่าน้ำมัน', fuel2Unit: 'ลิตร', fuel2Rate: 35,
+  loanDefault: 0,                        // ค่าผ่อน/เช่าซื้อต่อวัน (ค่าเริ่มต้นตอนเพิ่มรายการใหม่)
+  monthlyGoal: 100000,
+  goalBasis: 'income'                    // นับเป้าจาก income (รายได้รวม) หรือ net (เหลือสุทธิ)
+};
+const FIELDS = ['grab', 'grabIn', 'bolt', 'otherApps', 'outside', 'tips', 'hours', 'fuel1', 'fuel2', 'loan', 'km'];
+let db = { settings: { ...DEFAULTS }, entries: {} };
+let storageOK = true;
+
+function sanitize(e) {
+  if (!e || typeof e !== 'object' || !validDate(String(e.date))) return null;
+  const o = { date: e.date };
+  FIELDS.forEach(k => o[k] = num(e[k]));
+  return o;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    db.settings = { ...DEFAULTS, ...(p.settings || {}) };
+    Object.values(p.entries || {}).forEach(e => { const c = sanitize(e); if (c) db.entries[c.date] = c; });
+  } catch (err) { storageOK = false; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageOK = true; }
+  catch (err) { storageOK = false; toast('บันทึกลงเครื่องไม่ได้ (พื้นที่เต็ม หรือเปิดโหมดส่วนตัวอยู่)', { err: true }); }
+}
+
+/* ---------- สูตรคำนวณ (อ้างอิงคอลัมน์ในชีตรายวัน) ----------
+   รวมเชื้อเพลิง = เชื้อเพลิง1 × เรท1 + เชื้อเพลิง2 × เรท2
+   รวมอิน-3%     = อิน Grab × (1 − ค่าคอม%)
+   รวมได้ปัจจุบัน = ได้ Grab + รวมอิน-3% + ได้ Bolt + ได้แอพอื่นๆ
+   ได้อื่นๆ+ทิป   = งานนอก + อื่นๆ น้ำ+ทิป
+   รวมได้ทั้งหมด  = รวมได้ปัจจุบัน + ได้อื่นๆ+ทิป
+   รวมจ่าย       = รวมเชื้อเพลิง + เช่าซื้อ/ผ่อน
+   เหลือเน็ต      = รวมได้ทั้งหมด − รวมจ่าย
+   รายได้/กิโล = รวมได้ทั้งหมด ÷ Kilo,  เชื้อเพลิง/กิโล = รวมเชื้อเพลิง ÷ Kilo */
+function calc(e, s = db.settings) {
+  const fuelCost = e.fuel1 * s.fuel1Rate + e.fuel2 * s.fuel2Rate;
+  const inNet = e.grabIn * (1 - s.commission / 100);
+  const appIncome = e.grab + inNet + e.bolt + e.otherApps;
+  const extra = e.outside + e.tips;
+  const income = appIncome + extra;
+  const expense = fuelCost + e.loan;
+  return {
+    fuelCost, inNet, appIncome, extra, income, expense, net: income - expense,
+    perKm: e.km > 0 ? income / e.km : 0,
+    fuelPerKm: e.km > 0 ? fuelCost / e.km : 0,
+    perHour: e.hours > 0 ? income / e.hours : 0
+  };
+}
+const isWorkDay = (e, c) => c.income > 0 || e.km > 0 || e.hours > 0;
+
+function monthData(y, m) {
+  const s = db.settings, prefix = `${y}-${pad(m + 1)}-`, dim = new Date(y, m + 1, 0).getDate();
+  const rows = Object.values(db.entries).filter(e => e.date.startsWith(prefix))
+    .sort((a, b) => a.date < b.date ? -1 : 1).map(e => ({ e, c: calc(e, s) }));
+  const T = { income: 0, expense: 0, net: 0, fuelCost: 0, loan: 0, km: 0, hours: 0, grab: 0, inNet: 0, bolt: 0, otherApps: 0, extra: 0 };
+  rows.forEach(({ e, c }) => {
+    T.income += c.income; T.expense += c.expense; T.net += c.net; T.fuelCost += c.fuelCost; T.loan += e.loan;
+    T.km += e.km; T.hours += e.hours; T.grab += e.grab; T.inNet += c.inNet; T.bolt += e.bolt; T.otherApps += e.otherApps; T.extra += c.extra;
+  });
+  const work = rows.filter(r => isWorkDay(r.e, r.c)).length;
+  const now = new Date();
+  const cur = now.getFullYear() === y && now.getMonth() === m;
+  const past = y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth());
+  const remaining = past ? 0 : cur ? dim - now.getDate() + (db.entries[todayISO()] ? 0 : 1) : dim;
+  const goal = s.monthlyGoal, val = s.goalBasis === 'net' ? T.net : T.income;
+  const gap = Math.max(0, goal - val);
+  const weeks = {};
+  rows.forEach(({ e, c }) => {
+    const w = isoWeek(parseISO(e.date)), k = w.year + '-' + w.week;
+    const o = weeks[k] || (weeks[k] = { week: w.week, from: e.date, to: e.date, income: 0, net: 0, expense: 0, km: 0 });
+    o.to = e.date; o.income += c.income; o.net += c.net; o.expense += c.expense; o.km += e.km;
+  });
+  return {
+    y, m, dim, rows, T, work, remaining, goal, val, gap,
+    pct: goal > 0 ? val / goal * 100 : 0,
+    perDay: remaining > 0 ? gap / remaining : 0,
+    perWork: work ? T.income / work : 0, netPerWork: work ? T.net / work : 0,
+    perKm: T.km ? T.income / T.km : 0, fuelPerKm: T.km ? T.fuelCost / T.km : 0,
+    perHour: T.hours ? T.income / T.hours : 0, fuelPct: T.income ? T.fuelCost / T.income * 100 : 0,
+    weeks: Object.values(weeks).sort((a, b) => a.from < b.from ? -1 : 1)
+  };
+}
+
+/* ---------- สถานะหน้าจอ ---------- */
+const now0 = new Date();
+const ui = {
+  tab: 'dash',
+  month: { y: now0.getFullYear(), m: now0.getMonth() },
+  hist: `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}`,
+  recDate: todayISO(), draft: null, draftDate: null, dirty: false
+};
+let charts = [];
+
+/* ---------- UI ชิ้นย่อย ---------- */
+const ICON = {
+  dash: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+  rec: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  set: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+};
+const NAV = [['dash', 'Dashboard'], ['rec', 'บันทึกรายการ'], ['hist', 'ประวัติ'], ['set', 'ตั้งค่า']];
+const CIRCLE_BTN = 'press w-12 h-12 shrink-0 rounded-full bg-panel border border-line text-2xl leading-none text-paper';
+const BTN_GHOST = 'press h-14 rounded-2xl bg-panel2 border border-line text-base font-semibold';
+
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(([k, label]) => `
+    <button data-act="tab" data-tab="${k}" class="press h-[68px] flex flex-col items-center justify-center gap-1 ${ui.tab === k ? 'text-amber' : 'text-mute'}" ${ui.tab === k ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="${ui.tab === k ? 2.4 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>
+      <span class="text-[11px] font-medium">${label}</span>
+    </button>`).join('');
+}
+
+function toast(msg, o = {}) {
+  const el = $('#toast');
+  el.innerHTML = `<div class="sheet-in mx-auto max-w-lg flex items-center gap-3 rounded-2xl px-4 py-3 border ${o.err ? 'bg-[#3a1d1b] border-exp/50 text-exp' : 'bg-panel2 border-line text-paper'} shadow-2xl pointer-events-auto">
+    <span class="flex-1 text-sm">${esc(msg)}</span>${o.action ? `<button id="toastAct" class="press h-10 px-4 rounded-xl bg-amber text-ink text-sm font-bold">${esc(o.action.label)}</button>` : ''}</div>`;
+  el.classList.remove('hidden');
+  if (o.action) $('#toastAct').onclick = () => { o.action.fn(); el.classList.add('hidden'); };
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.add('hidden'), o.action ? 6000 : 2600);
+}
+
+function ask({ title, body, buttons }) {
+  return new Promise(res => {
+    const el = $('#modal');
+    el.innerHTML = `<div class="sheet-in w-full max-w-lg bg-panel border-t border-line rounded-t-[28px] p-5 pb-[calc(env(safe-area-inset-bottom)+20px)]" role="dialog" aria-modal="true">
+      <div class="text-lg font-bold">${esc(title)}</div>
+      <p class="mt-1 text-sm text-mute leading-relaxed">${body}</p>
+      <div class="mt-5 grid gap-2">${buttons.map((b, i) => `<button data-i="${i}" class="press h-14 rounded-2xl text-base font-bold ${b.cls || BTN_GHOST}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    el.classList.remove('hidden'); el.classList.add('flex');
+    const close = v => { el.classList.add('hidden'); el.classList.remove('flex'); el.innerHTML = ''; res(v); };
+    el.onclick = ev => { const b = ev.target.closest('[data-i]'); if (b) close(buttons[+b.dataset.i].value); else if (ev.target === el) close(null); };
+  });
+}
+const PRIMARY = 'bg-amber text-ink', DANGER = 'bg-exp text-ink';
+
+const tile = (label, value, sub = '') => `
+  <div class="flex items-baseline py-2.5"><span class="text-[15px]">${label}</span><span class="leader"></span>
+  <span class="num text-lg font-semibold">${value}</span>${sub ? `<span class="ml-1 text-xs text-mute">${sub}</span>` : ''}</div>`;
+
+/* ---------- หน้า Dashboard ---------- */
+function viewDashboard() {
+  const { y, m } = ui.month, d = monthData(y, m), T = d.T, s = db.settings;
+  const isCur = y === now0.getFullYear() && m === now0.getMonth();
+  const lit = Math.min(24, Math.floor(d.pct / (100 / 24) + (d.pct > 0 && d.pct < 100 / 24 ? 1 : 0)));
+  const segs = Array.from({ length: 24 }, (_, i) => {
+    const on = i < lit, col = i < 8 ? '#ff7a6b' : i < 16 ? '#ffb224' : '#4fd1b5';
+    return `<span class="seg h-6 flex-1 rounded-[3px]" style="background:${on ? col : '#252a32'};${on ? `box-shadow:0 0 8px ${col}55` : ''}"></span>`;
+  }).join('');
+  const basisTxt = s.goalBasis === 'net' ? 'เหลือสุทธิ' : 'รายได้รวม';
+  const goalLine = d.goal <= 0 ? 'ตั้งเป้าหมายได้ที่หน้าตั้งค่า'
+    : d.gap <= 0 ? 'ถึงเป้าแล้ว'
+    : d.remaining > 0 ? `ขาดอีก ${baht(d.gap)} — ต้องทำวันละ <b class="num text-paper">${baht(d.perDay)}</b> (เหลือ ${d.remaining} วัน)`
+    : `ขาดเป้า ${baht(d.gap)}`;
+  const weeklyGoal = d.goal / 4;
+
+  return `
+  <header class="flex items-center gap-3 mb-4">
+    <button data-act="monthPrev" class="${CIRCLE_BTN}" aria-label="เดือนก่อนหน้า">‹</button>
+    <div class="flex-1 text-center">
+      <div class="text-xl font-bold num">${TH_MONTHS[m]} ${y}</div>
+      ${isCur ? '' : '<button data-act="monthNow" class="text-sm text-amber font-medium py-1">กลับไปเดือนนี้</button>'}
+    </div>
+    <button data-act="monthNext" class="${CIRCLE_BTN}" aria-label="เดือนถัดไป">›</button>
+  </header>
+
+  <section class="rounded-[28px] bg-panel border border-line p-4">
+    <div class="flex items-center justify-between text-sm text-mute"><span>เหลือสุทธิเดือนนี้</span><span>${d.work} วันทำงาน</span></div>
+    <div class="mt-2 rounded-2xl bg-[#0b0d10] border border-line px-4 py-3 text-right shadow-inner">
+      <span class="num glow text-[44px] leading-none font-bold ${T.net < 0 ? 'text-exp' : 'text-amber'}">${baht(T.net)}</span>
+    </div>
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">รายได้รวม</div><div class="num text-xl font-semibold text-inc">${baht(T.income)}</div></div>
+      <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">รวมจ่าย</div><div class="num text-xl font-semibold text-exp">${baht(T.expense)}</div></div>
+    </div>
+    <div class="mt-5">
+      <div class="flex items-baseline justify-between text-sm"><span class="text-mute">เป้า ${baht(d.goal)} <span class="text-xs">(นับจาก${basisTxt})</span></span><span class="num font-bold">${fmt(d.pct, 1)}%</span></div>
+      <div class="mt-2 flex gap-[3px]" role="progressbar" aria-valuenow="${Math.round(d.pct)}" aria-valuemin="0" aria-valuemax="100">${segs}</div>
+      <p class="mt-2 text-sm text-mute">${goalLine}</p>
+    </div>
+  </section>
+
+  ${d.rows.length === 0 ? `
+  <section class="mt-4 rounded-3xl border border-dashed border-line p-6 text-center">
+    <p class="text-mute">ยังไม่มีรายการในเดือนนี้</p>
+    <button data-act="tab" data-tab="rec" class="press mt-3 h-14 px-8 rounded-2xl bg-amber text-ink font-bold text-lg">บันทึกรายการแรก</button>
+  </section>` : `
+
+  <section class="mt-5">
+    <h2 class="text-base font-bold mb-1">สรุปเดือนนี้</h2>
+    <div class="divide-y divide-line/60">
+      ${tile('กิโลเมตรรวม', fmt(T.km, 1), 'กม.')}
+      ${tile('รายได้ต่อกิโล', baht(d.perKm), '/กม.')}
+      ${tile('เชื้อเพลิงต่อกิโล', baht(d.fuelPerKm), '/กม.')}
+      ${tile('เชื้อเพลิงต่อรายได้', fmt(d.fuelPct, 1) + '%')}
+      ${tile('ชั่วโมงวิ่งรถ', fmt(T.hours, 1), 'ชม.')}
+      ${tile('รายได้ต่อชั่วโมง', baht(d.perHour), '/ชม.')}
+      ${tile('ได้ต่อวันทำงาน', baht(d.perWork), '/วัน')}
+      ${tile('เน็ตต่อวันทำงาน', baht(d.netPerWork), '/วัน')}
+    </div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="text-base font-bold mb-2">รายได้-รายจ่ายรายวัน</h2>
+    <div class="rounded-3xl bg-panel border border-line p-3"><div class="h-56"><canvas id="chDaily" aria-label="กราฟรายได้และรายจ่ายรายวัน"></canvas></div></div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="text-base font-bold mb-2">รายได้แยกตามแหล่ง</h2>
+    <div class="rounded-3xl bg-panel border border-line p-3"><div class="h-56"><canvas id="chSrc" aria-label="กราฟแหล่งรายได้"></canvas></div></div>
+  </section>
+
+  <section class="mt-6">
+    <h2 class="text-base font-bold mb-2">รายสัปดาห์ <span class="text-xs font-normal text-mute">(เป้าสัปดาห์ละ ${baht(weeklyGoal)})</span></h2>
+    <div class="grid gap-2">
+    ${d.weeks.map(w => {
+      const v = s.goalBasis === 'net' ? w.net : w.income, p = weeklyGoal > 0 ? Math.min(100, v / weeklyGoal * 100) : 0;
+      const a = parseISO(w.from), b = parseISO(w.to);
+      return `<div class="rounded-2xl bg-panel border border-line px-4 py-3">
+        <div class="flex items-baseline justify-between"><span class="font-semibold">สัปดาห์ที่ ${w.week} <span class="text-xs font-normal text-mute">${a.getDate()}–${b.getDate()} ${TH_MON_S[b.getMonth()]}</span></span>
+        <span class="num font-semibold ${w.net < 0 ? 'text-exp' : 'text-amber'}">${baht(w.net)}</span></div>
+        <div class="mt-2 h-2 rounded-full bg-panel2 overflow-hidden"><div class="h-full rounded-full bg-inc" style="width:${p}%"></div></div>
+        <div class="mt-1 flex justify-between text-xs text-mute"><span>ได้ ${baht(w.income)} · จ่าย ${baht(w.expense)}</span><span>${fmt(weeklyGoal > 0 ? v / weeklyGoal * 100 : 0, 0)}% ของเป้า</span></div>
+      </div>`;
+    }).join('')}
+    </div>
+  </section>`}`;
+}
+
+function drawCharts() {
+  charts.forEach(c => c.destroy()); charts = [];
+  if (typeof Chart === 'undefined' || ui.tab !== 'dash') return;
+  const cd = $('#chDaily'), cs = $('#chSrc');
+  if (!cd || !cs) return;
+  const d = monthData(ui.month.y, ui.month.m);
+  Chart.defaults.color = '#8f96a3';
+  Chart.defaults.font.family = '"Noto Sans Thai", system-ui, sans-serif';
+  Chart.defaults.borderColor = '#2e333c';
+  const labels = Array.from({ length: d.dim }, (_, i) => i + 1);
+  const byDay = new Map(d.rows.map(r => [parseISO(r.e.date).getDate(), r.c]));
+  const get = (k) => labels.map(x => byDay.get(x) ? byDay.get(x)[k] : 0);
+  const tipFmt = c => ` ${c.dataset.label}: ${baht(c.parsed.y ?? c.parsed)}`;
+  charts.push(new Chart(cd, {
+    data: { labels, datasets: [
+      { type: 'bar', label: 'รายได้', data: get('income'), backgroundColor: '#4fd1b5', borderRadius: 3, order: 2 },
+      { type: 'bar', label: 'รายจ่าย', data: get('expense'), backgroundColor: '#ff7a6b', borderRadius: 3, order: 2 },
+      { type: 'line', label: 'เหลือสุทธิ', data: get('net'), borderColor: '#ffb224', backgroundColor: '#ffb224', pointRadius: 2, borderWidth: 2, tension: .25, order: 1 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { title: i => `วันที่ ${i[0].label}`, label: tipFmt } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { ticks: { callback: v => fmt(v, 0) } } } }
+  }));
+  const T = d.T;
+  const src = [['Grab', T.grab, '#4fd1b5'], ['อิน Grab (หักค่าคอม)', T.inNet, '#3aa6c9'], ['Bolt', T.bolt, '#ffb224'], ['แอพอื่นๆ', T.otherApps, '#b794f4'], ['งานนอก/ทิป/อื่นๆ', T.extra, '#ff7a6b']].filter(x => x[1] > 0);
+  if (src.length) charts.push(new Chart(cs, {
+    type: 'doughnut',
+    data: { labels: src.map(x => x[0]), datasets: [{ data: src.map(x => x[1]), backgroundColor: src.map(x => x[2]), borderColor: '#1a1d23', borderWidth: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'right', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${baht(c.parsed)}` } } } }
+  }));
+}
+
+/* ---------- หน้าบันทึกรายการ ---------- */
+function ensureDraft() {
+  if (ui.draft && ui.draftDate === ui.recDate) return;
+  const ex = db.entries[ui.recDate];
+  ui.draft = ex ? { ...ex } : { date: ui.recDate, ...Object.fromEntries(FIELDS.map(k => [k, 0])), loan: db.settings.loanDefault };
+  ui.draftDate = ui.recDate; ui.dirty = false;
+}
+const field = (k, label, hint = '', hintId = '') => `
+  <label class="block">
+    <span class="flex items-baseline justify-between"><span class="text-[15px] font-medium">${label}</span><span class="text-xs text-mute" ${hintId ? `id="${hintId}"` : ''}>${hint}</span></span>
+    <input data-k="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" value="${ui.draft[k] ? ui.draft[k] : ''}"
+      class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/40">
+  </label>`;
+
+function viewRecord() {
+  ensureDraft();
+  const s = db.settings, dt = parseISO(ui.recDate), exists = !!db.entries[ui.recDate];
+  return `
+  <header class="flex items-center gap-3">
+    <button data-act="dayPrev" class="${CIRCLE_BTN}" aria-label="วันก่อนหน้า">‹</button>
+    <input id="recDate" type="date" value="${ui.recDate}" class="flex-1 min-w-0 h-12 rounded-2xl bg-panel border border-line px-3 text-center text-lg font-semibold num text-paper">
+    <button data-act="dayNext" class="${CIRCLE_BTN}" aria-label="วันถัดไป">›</button>
+  </header>
+  <div class="mt-2 mb-5 flex items-center justify-center gap-2 text-sm text-mute">
+    <span>${TH_DAYS[dt.getDay()]} · สัปดาห์ที่ ${isoWeek(dt).week}</span>
+    ${exists ? '<span class="rounded-full bg-amber/15 text-amber px-3 py-0.5 text-xs font-semibold">มีบันทึกแล้ว กำลังแก้ไข</span>' : ''}
+  </div>
+
+  <h2 class="text-base font-bold mb-2">รายได้</h2>
+  <div class="grid grid-cols-2 gap-3">
+    ${field('grab', 'ได้ Grab')}
+    ${field('grabIn', 'อิน Grab', `หัก ${fmt(s.commission, 2)}%`)}
+    ${field('bolt', 'ได้ Bolt')}
+    ${field('otherApps', 'ได้แอพอื่นๆ')}
+    ${field('outside', 'งานนอก')}
+    ${field('tips', 'อื่นๆ น้ำ+ทิป')}
+  </div>
+
+  <h2 class="text-base font-bold mt-6 mb-2">การวิ่งรถ</h2>
+  <div class="grid grid-cols-2 gap-3">
+    ${field('hours', 'ชั่วโมงวิ่งรถ', 'ชม.')}
+    ${field('km', 'Kilo', 'กม.')}
+  </div>
+
+  <h2 class="text-base font-bold mt-6 mb-2">ค่าใช้จ่าย</h2>
+  <div class="grid grid-cols-2 gap-3">
+    ${field('fuel1', esc(s.fuel1Name), esc(s.fuel1Unit), 'h1')}
+    ${field('fuel2', esc(s.fuel2Name), esc(s.fuel2Unit), 'h2')}
+    <div class="col-span-2">${field('loan', 'เช่าซื้อ/ผ่อน', 'บาท')}</div>
+  </div>
+
+  <section class="mt-6 rounded-3xl bg-panel border border-line px-4 py-2 divide-y divide-line/60">
+    ${[['รวมอิน-' + fmt(s.commission, 2) + '%', 'sInNet'], ['รวมได้ปัจจุบัน', 'sApp'], ['ได้อื่นๆ+ทิป', 'sExtra'], ['รวมได้ทั้งหมด', 'sIncome'], ['รวมเชื้อเพลิง', 'sFuel'], ['รวมจ่าย', 'sExpense'], ['รายได้/กิโล', 'sPerKm'], ['เชื้อเพลิง/กิโล', 'sFuelKm']]
+      .map(([l, id]) => `<div class="flex items-baseline py-2.5 text-[15px]"><span>${l}</span><span class="leader"></span><span id="${id}" class="num font-semibold">฿0</span></div>`).join('')}
+  </section>
+  ${exists ? `<button data-act="delCurrent" class="press mt-4 w-full h-14 rounded-2xl border border-exp/40 text-exp font-semibold">ลบรายการวันนี้</button>` : ''}`;
+}
+function updateSummary() {
+  if (ui.tab !== 'rec' || !ui.draft) return;
+  const c = calc(ui.draft), s = db.settings, set = (id, t) => { const el = $('#' + id); if (el) el.textContent = t; };
+  set('sInNet', baht(c.inNet)); set('sApp', baht(c.appIncome)); set('sExtra', baht(c.extra)); set('sIncome', baht(c.income));
+  set('sFuel', baht(c.fuelCost)); set('sExpense', baht(c.expense)); set('sPerKm', baht(c.perKm)); set('sFuelKm', baht(c.fuelPerKm));
+  set('h1', `${s.fuel1Unit} · ${baht(ui.draft.fuel1 * s.fuel1Rate)}`); set('h2', `${s.fuel2Unit} · ${baht(ui.draft.fuel2 * s.fuel2Rate)}`);
+  const bn = $('#barNet'); bn.textContent = baht(c.net); bn.className = `num text-xl font-bold ${c.net < 0 ? 'text-exp' : 'text-amber'}`;
+}
+
+/* ---------- หน้าประวัติ ---------- */
+function viewHistory() {
+  const months = [...new Set([...Object.keys(db.entries).map(d => d.slice(0, 7)), `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}`])].sort().reverse();
+  let list = Object.values(db.entries).sort((a, b) => a.date < b.date ? 1 : -1);
+  if (ui.hist !== 'all') list = list.filter(e => e.date.startsWith(ui.hist));
+  const sum = list.reduce((a, e) => { const c = calc(e); a.i += c.income; a.x += c.expense; a.n += c.net; return a; }, { i: 0, x: 0, n: 0 });
+  const opt = v => { const [y, m] = v.split('-'); return `<option value="${v}" ${ui.hist === v ? 'selected' : ''}>${TH_MONTHS[+m - 1]} ${y}</option>`; };
+  return `
+  <h1 class="text-2xl font-bold">ประวัติรายการ</h1>
+  <select id="histSel" class="mt-3 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-lg font-semibold text-paper">
+    <option value="all" ${ui.hist === 'all' ? 'selected' : ''}>ทุกเดือน</option>${months.map(opt).join('')}
+  </select>
+  <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+    <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">รายได้</div><div class="num font-semibold text-inc">${baht(sum.i)}</div></div>
+    <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">รายจ่าย</div><div class="num font-semibold text-exp">${baht(sum.x)}</div></div>
+    <div class="rounded-2xl bg-panel border border-line py-2"><div class="text-xs text-mute">เหลือ</div><div class="num font-semibold text-amber">${baht(sum.n)}</div></div>
+  </div>
+  <div class="mt-4 grid gap-3">
+  ${list.length === 0 ? `<div class="rounded-3xl border border-dashed border-line p-8 text-center text-mute">ไม่มีรายการในช่วงนี้</div>` : list.map(e => {
+    const c = calc(e), dt = parseISO(e.date);
+    return `<article class="rounded-3xl bg-panel border border-line p-4">
+      <div class="flex gap-4">
+        <div class="w-14 shrink-0 text-center"><div class="num text-3xl font-bold leading-none">${dt.getDate()}</div><div class="mt-1 text-xs text-mute">${TH_DAYS_S[dt.getDay()]} ${TH_MON_S[dt.getMonth()]}</div></div>
+        <div class="flex-1 grid grid-cols-3 gap-2 text-right">
+          <div><div class="text-[11px] text-mute">ได้</div><div class="num font-semibold text-inc">${fmt(c.income, 0)}</div></div>
+          <div><div class="text-[11px] text-mute">จ่าย</div><div class="num font-semibold text-exp">${fmt(c.expense, 0)}</div></div>
+          <div><div class="text-[11px] text-mute">เหลือ</div><div class="num font-bold ${c.net < 0 ? 'text-exp' : 'text-amber'}">${fmt(c.net, 0)}</div></div>
+        </div>
+      </div>
+      <div class="mt-2 text-xs text-mute">${fmt(e.km, 1)} กม. · ${fmt(e.hours, 1)} ชม. · ${baht(c.perHour)}/ชม.</div>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button data-act="histEdit" data-date="${e.date}" class="${BTN_GHOST}">แก้ไข</button>
+        <button data-act="histDel" data-date="${e.date}" class="press h-14 rounded-2xl border border-exp/40 text-exp font-semibold">ลบ</button>
+      </div></article>`;
+  }).join('')}
+  </div>`;
+}
+
+/* ---------- หน้าตั้งค่า ---------- */
+const sInput = (key, label, o = {}) => `
+  <label class="block"><span class="text-sm text-mute">${label}</span>
+  <input data-s="${key}" ${o.text ? '' : 'inputmode="decimal"'} autocomplete="off" value="${esc(db.settings[key])}"
+    class="mt-1 w-full h-14 rounded-2xl bg-panel2 border border-line px-4 ${o.text ? 'text-lg' : 'text-right num text-xl font-semibold'} text-paper focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/40"></label>`;
+let installEvt = null;
+
+function viewSettings() {
+  const s = db.settings, n = Object.keys(db.entries).length;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  return `
+  <h1 class="text-2xl font-bold">ตั้งค่า</h1>
+  <p class="text-sm text-mute mt-1">แก้ไขแล้วบันทึกอัตโนมัติ และคำนวณรายการทั้งหมดใหม่ทันที</p>
+
+  <section class="mt-5 rounded-3xl bg-panel border border-line p-4 grid gap-4">
+    <h2 class="font-bold">ค่าคอมมิชชัน</h2>
+    ${sInput('commission', 'เรทหักจาก "อิน Grab" (%)')}
+  </section>
+
+  <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-4">
+    <h2 class="font-bold">เชื้อเพลิง 1</h2>
+    <div class="grid grid-cols-2 gap-3">${sInput('fuel1Name', 'ชื่อ', { text: 1 })}${sInput('fuel1Unit', 'หน่วย', { text: 1 })}</div>
+    ${sInput('fuel1Rate', `ราคาต่อ${esc(s.fuel1Unit)} (บาท)`)}
+    <h2 class="font-bold mt-2">เชื้อเพลิง 2</h2>
+    <div class="grid grid-cols-2 gap-3">${sInput('fuel2Name', 'ชื่อ', { text: 1 })}${sInput('fuel2Unit', 'หน่วย', { text: 1 })}</div>
+    ${sInput('fuel2Rate', `ราคาต่อ${esc(s.fuel2Unit)} (บาท)`)}
+    <p class="text-xs text-mute">ตั้งราคาเป็น 1 แล้วกรอกจำนวนเป็นบาทได้ ถ้าอยากบันทึกยอดเงินตรงๆ</p>
+  </section>
+
+  <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-4">
+    <h2 class="font-bold">เป้าหมายและค่าผ่อน</h2>
+    ${sInput('monthlyGoal', 'เป้ารายได้ต่อเดือน (บาท)')}
+    <div>
+      <div class="text-sm text-mute">นับความคืบหน้าเป้าจาก</div>
+      <div class="mt-1 grid grid-cols-2 gap-2">
+        ${[['income', 'รายได้รวม'], ['net', 'เหลือสุทธิ']].map(([v, l]) => `<button data-act="basis" data-v="${v}" class="press h-14 rounded-2xl border font-semibold ${s.goalBasis === v ? 'bg-amber text-ink border-amber' : 'bg-panel2 border-line'}">${l}</button>`).join('')}
+      </div>
+    </div>
+    ${sInput('loanDefault', 'เช่าซื้อ/ผ่อนต่อวัน — ใส่ให้อัตโนมัติในรายการใหม่ (บาท)')}
+  </section>
+
+  <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-3">
+    <h2 class="font-bold">สำรองและกู้คืนข้อมูล</h2>
+    <p class="text-sm text-mute">ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้ (${n} รายการ) ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง ข้อมูลจะหาย แนะนำให้สำรองเป็นระยะ</p>
+    <button data-act="exportCsv" class="${BTN_GHOST}">ส่งออก .csv (เปิดใน Google Sheets / Excel)</button>
+    <button data-act="exportJson" class="${BTN_GHOST}">สำรองข้อมูล .json</button>
+    <button data-act="importJson" class="press h-14 rounded-2xl bg-amber text-ink font-bold">นำเข้าไฟล์ .json เพื่อกู้คืน</button>
+    <button data-act="clearAll" class="press h-12 rounded-2xl text-exp text-sm font-semibold">ลบข้อมูลทั้งหมด</button>
+  </section>
+
+  <section class="mt-4 rounded-3xl bg-panel border border-line p-4 grid gap-3">
+    <h2 class="font-bold">ติดตั้งบนหน้าจอโทรศัพท์</h2>
+    ${installEvt ? `<button data-act="install" class="press h-14 rounded-2xl bg-amber text-ink font-bold">ติดตั้งแอป</button>` : ''}
+    <p class="text-sm text-mute leading-relaxed">${isIOS
+      ? 'iPhone/iPad: เปิดหน้านี้ใน Safari → กดปุ่มแชร์ → เลือก "เพิ่มลงในหน้าจอโฮม"'
+      : 'Android: เปิดใน Chrome → เมนู ⋮ → "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"'}</p>
+    ${storageOK ? '' : '<p class="text-sm text-exp">เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ (โหมดส่วนตัว?) ข้อมูลจะหายเมื่อปิดหน้า</p>'}
+  </section>`;
+}
+
+/* ---------- วาดหน้า ---------- */
+function render(keepScroll) {
+  renderNav();
+  const view = $('#view');
+  view.innerHTML = { dash: viewDashboard, rec: viewRecord, hist: viewHistory, set: viewSettings }[ui.tab]();
+  $('#saveBar').classList.toggle('hidden', ui.tab !== 'rec');
+  if (ui.tab === 'rec') { $('#saveBtn').textContent = db.entries[ui.recDate] ? 'อัปเดต' : 'บันทึก'; updateSummary(); }
+  if (ui.tab === 'dash') drawCharts();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+async function discardOK() {
+  if (!ui.dirty) return true;
+  return await ask({ title: 'ยังไม่ได้บันทึก', body: 'รายการที่กรอกไว้จะหายไป ต้องการทิ้งใช่ไหม', buttons: [{ label: 'ทิ้งการแก้ไข', value: true, cls: DANGER }, { label: 'กลับไปกรอกต่อ', value: false }] }) === true;
+}
+async function setRecDate(d) {
+  if (!d || !validDate(d) || d === ui.recDate) { render(true); return; }
+  if (!(await discardOK())) { render(true); return; }
+  ui.recDate = d; ui.draft = null; render(true);
+}
+
+/* ---------- ส่งออก / นำเข้า ---------- */
+function download(name, mime, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+const sortedEntries = () => Object.values(db.entries).sort((a, b) => a.date < b.date ? -1 : 1);
+
+function exportCsv() {
+  const s = db.settings, q = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v, f2 = n => (Math.round(n * 100) / 100).toFixed(2);
+  const head = ['วัน', 'วันที่', 'เดือน', 'ปี', 'สัปดาห์', 'ได้ Grab', 'อิน Grab', 'ได้ Bolt', 'ได้แอพอื่นๆ', 'งานนอก', 'อื่นๆ น้ำ+ทิป', 'ชั่วโมงวิ่งรถ',
+    `${s.fuel1Name} (${s.fuel1Unit})`, `${s.fuel2Name} (${s.fuel2Unit})`, 'เช่าซื้อ/ผ่อน', 'Kilo', 'รายได้/กิโล', 'เชื้อเพลิง/กิโล', 'รวมเชื้อเพลิง',
+    `รวมอิน-${s.commission}%`, 'รวมได้ปัจจุบัน', 'ได้อื่นๆ+ทิป', 'รวมได้ทั้งหมด', 'รวมจ่าย', 'เหลือเน็ต'];
+  const rows = sortedEntries().map(e => {
+    const c = calc(e), d = parseISO(e.date);
+    return [TH_DAYS_S[d.getDay()], e.date, TH_MONTHS[d.getMonth()], d.getFullYear(), isoWeek(d).week, e.grab, e.grabIn, e.bolt, e.otherApps, e.outside, e.tips, e.hours,
+      e.fuel1, e.fuel2, e.loan, e.km, f2(c.perKm), f2(c.fuelPerKm), f2(c.fuelCost), f2(c.inNet), f2(c.appIncome), f2(c.extra), f2(c.income), f2(c.expense), f2(c.net)].map(v => q(String(v)));
+  });
+  const csv = '\ufeff' + [head.map(q), ...rows].map(r => r.join(',')).join('\r\n'); // BOM ให้ Excel/Sheets อ่านภาษาไทยถูก
+  download(`บัญชีคนขับ-${todayISO()}.csv`, 'text/csv;charset=utf-8', csv);
+  toast(`ส่งออก ${rows.length} รายการแล้ว`);
+}
+function exportJson() {
+  download(`driver-ledger-${todayISO()}.json`, 'application/json', JSON.stringify({ app: 'driver-ledger', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, entries: sortedEntries() }, null, 2));
+  toast('สำรองข้อมูลแล้ว');
+}
+async function importJson(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    let raw = Array.isArray(data) ? data : data.entries;
+    if (raw && !Array.isArray(raw) && typeof raw === 'object') raw = Object.values(raw);
+    const clean = (raw || []).map(sanitize).filter(Boolean);
+    if (!clean.length) throw new Error('empty');
+    const choice = await ask({
+      title: `พบ ${clean.length} รายการในไฟล์`, body: 'จะรวมกับข้อมูลเดิม (วันที่ซ้ำใช้ข้อมูลจากไฟล์) หรือแทนที่ข้อมูลทั้งหมดในเครื่อง',
+      buttons: [{ label: 'รวมกับข้อมูลเดิม', value: 'merge', cls: PRIMARY }, { label: 'แทนที่ทั้งหมด (รวมการตั้งค่า)', value: 'replace', cls: DANGER }, { label: 'ยกเลิก', value: null }]
+    });
+    if (!choice) return;
+    if (choice === 'replace') {
+      db.entries = {};
+      if (data.settings && typeof data.settings === 'object') db.settings = { ...DEFAULTS, ...data.settings };
+    }
+    clean.forEach(e => db.entries[e.date] = e);
+    save(); ui.draft = null; render(true); toast(`นำเข้า ${clean.length} รายการแล้ว`);
+  } catch (err) {
+    toast('อ่านไฟล์ไม่ได้ ต้องเป็นไฟล์ .json ที่สำรองจากแอปนี้', { err: true });
+  }
+}
+
+/* ---------- เหตุการณ์ ---------- */
+const actions = {
+  async tab(b) {
+    if (ui.tab === 'rec' && b.dataset.tab !== 'rec') { /* ร่างยังเก็บไว้ ไม่หายเมื่อสลับแท็บ */ }
+    ui.tab = b.dataset.tab; render();
+  },
+  monthPrev() { const { y, m } = ui.month; ui.month = m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }; render(true); },
+  monthNext() { const { y, m } = ui.month; ui.month = m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }; render(true); },
+  monthNow() { ui.month = { y: now0.getFullYear(), m: now0.getMonth() }; render(true); },
+  dayPrev() { const d = parseISO(ui.recDate); d.setDate(d.getDate() - 1); setRecDate(iso(d)); },
+  dayNext() { const d = parseISO(ui.recDate); d.setDate(d.getDate() + 1); setRecDate(iso(d)); },
+  save() {
+    const e = sanitize({ ...ui.draft, date: ui.recDate }), c = calc(e);
+    if (!isWorkDay(e, c) && e.loan === 0) { toast('ยังไม่ได้กรอกตัวเลขเลย', { err: true }); return; }
+    const was = !!db.entries[e.date];
+    db.entries[e.date] = e; save(); ui.dirty = false; ui.draft = null; render(true);
+    toast(`${was ? 'อัปเดต' : 'บันทึก'}วันที่ ${parseISO(e.date).getDate()} ${TH_MON_S[parseISO(e.date).getMonth()]} แล้ว · เหลือ ${baht(c.net)}`);
+  },
+  async delCurrent() { await deleteEntry(ui.recDate); },
+  async histEdit(b) {
+    if (ui.tab === 'rec' && !(await discardOK())) return;
+    ui.recDate = b.dataset.date; ui.draft = null; ui.tab = 'rec'; render();
+  },
+  async histDel(b) { await deleteEntry(b.dataset.date); },
+  basis(b) { db.settings.goalBasis = b.dataset.v; save(); render(true); },
+  exportCsv, exportJson,
+  importJson() { $('#importFile').click(); },
+  async clearAll() {
+    const ok = await ask({ title: 'ลบข้อมูลทั้งหมด?', body: `จะลบ ${Object.keys(db.entries).length} รายการในเครื่องนี้ และย้อนกลับไม่ได้ แนะนำให้สำรองข้อมูลก่อน`,
+      buttons: [{ label: 'ลบทั้งหมด', value: true, cls: DANGER }, { label: 'ยกเลิก', value: false }] });
+    if (ok) { db.entries = {}; ui.draft = null; save(); render(true); toast('ลบข้อมูลทั้งหมดแล้ว'); }
+  },
+  async install() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; render(true); }
+};
+async function deleteEntry(date) {
+  const dt = parseISO(date);
+  const ok = await ask({ title: `ลบรายการวันที่ ${dt.getDate()} ${TH_MONTHS[dt.getMonth()]}?`, body: 'กดลบแล้วยังกด "เลิกลบ" กู้คืนได้ช่วงสั้นๆ',
+    buttons: [{ label: 'ลบรายการ', value: true, cls: DANGER }, { label: 'ยกเลิก', value: false }] });
+  if (!ok) return;
+  const backup = db.entries[date];
+  delete db.entries[date]; save(); if (ui.recDate === date) ui.draft = null; render(true);
+  toast('ลบรายการแล้ว', { action: { label: 'เลิกลบ', fn: () => { db.entries[date] = backup; save(); ui.draft = null; render(true); } } });
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  if (b && actions[b.dataset.act]) actions[b.dataset.act](b, ev);
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.k) { // ช่องกรอกรายการ
+    const clean = t.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    if (clean !== t.value) t.value = clean;
+    ui.draft[t.dataset.k] = num(clean); ui.dirty = true; updateSummary();
+  } else if (t.dataset.s) { // ช่องตั้งค่า
+    const k = t.dataset.s, textKeys = ['fuel1Name', 'fuel1Unit', 'fuel2Name', 'fuel2Unit'];
+    if (textKeys.includes(k)) db.settings[k] = t.value.trim().slice(0, 20) || DEFAULTS[k];
+    else {
+      let v = num(t.value.replace(/[^0-9.]/g, '')); if (k === 'commission') v = Math.min(100, v);
+      db.settings[k] = v;
+    }
+    save();
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'recDate') setRecDate(t.value);
+  if (t.id === 'histSel') { ui.hist = t.value; render(true); }
+  if (t.dataset.s && ui.tab === 'set') { const y = window.scrollY; render(true); window.scrollTo(0, y); } // อัปเดตป้ายหน่วย
+  if (t.id === 'importFile' && t.files[0]) { importJson(t.files[0]); t.value = ''; }
+});
+document.addEventListener('focusin', ev => { if (ev.target.dataset && ev.target.dataset.k) setTimeout(() => ev.target.select(), 0); });
+
+/* ---------- PWA (เบื้องต้น) ---------- */
+function makeIcon(size) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d');
+  x.fillStyle = '#121418'; x.fillRect(0, 0, size, size);
+  x.fillStyle = '#0b0d10'; x.beginPath(); x.roundRect(size * .14, size * .3, size * .72, size * .4, size * .08); x.fill();
+  x.strokeStyle = '#2e333c'; x.lineWidth = size * .012; x.stroke();
+  x.fillStyle = '#ffb224'; x.shadowColor = 'rgba(255,178,36,.6)'; x.shadowBlur = size * .05;
+  x.font = `700 ${size * .34}px "Chakra Petch", "Noto Sans Thai", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('฿', size / 2, size * .51);
+  return c.toDataURL('image/png');
+}
+function setupPWA() {
+  try {
+    const i192 = makeIcon(192), i512 = makeIcon(512), i180 = makeIcon(180);
+    document.head.insertAdjacentHTML('beforeend', `<link rel="apple-touch-icon" href="${i180}"><link rel="icon" type="image/png" href="${i192}">`);
+    if (!/^https?:$/.test(location.protocol)) return; // manifest/service worker ใช้ได้เมื่อเปิดผ่าน http(s) เท่านั้น
+    const manifest = { name: 'บัญชีรายรับ-รายจ่ายคนขับ', short_name: 'บัญชีคนขับ', description: 'บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง', lang: 'th',
+      start_url: location.href.split('#')[0], scope: location.href.split('#')[0].replace(/[^/]*$/, ''), display: 'standalone', orientation: 'portrait',
+      background_color: '#121418', theme_color: '#121418',
+      icons: [{ src: i192, sizes: '192x192', type: 'image/png' }, { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any' }] };
+    const link = document.createElement('link'); link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    document.head.appendChild(link);
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); // มีไฟล์ sw.js วางข้างกัน = ใช้ออฟไลน์ได้
+  } catch (err) { /* PWA เป็นส่วนเสริม ไม่กระทบการทำงานหลัก */ }
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ui.tab === 'set') render(true); });
+
+/* ---------- เริ่มทำงาน ---------- */
+load();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+render();
+setupPWA();
+</script>
+</body>
+</html>
