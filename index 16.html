@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RideOn</title>
+<meta name="application-name" content="RideOn">
+<meta name="theme-color" content="#121817">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RideOn">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./SharkDrive.png">
+<link rel="icon" type="image/png" href="./SharkDrive.png">
+<script>
+  /* ตั้งธีมและขนาดตัวอักษรก่อนวาดหน้า กันจอวาบ
+     ธีม: สว่าง / มืด / อัตโนมัติ (สว่าง 06:00-17:59, มืด 18:00-05:59) / ตามเครื่อง (ค่าเริ่มต้น) */
+  (function () {
+    var root = document.documentElement, p = null, f = null;
+    try { p = localStorage.getItem('driver-ledger:theme'); f = localStorage.getItem('driver-ledger:fontSize'); } catch (e) {}
+    var h = new Date().getHours(), dark;
+    if (p === 'dark') dark = true;
+    else if (p === 'light') dark = false;
+    else if (p === 'auto') dark = h < 6 || h >= 18;
+    else dark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    root.setAttribute('data-fs', f === 'large' || f === 'xlarge' ? f : 'normal');
+  })();
+</script>
+<meta name="description" content="RideOn — Drive Track Earn ขับบันทึก สร้างรายได้ เก็บข้อมูลในเครื่อง">
+
+<!-- ฟอนต์ LINE Seed Sans TH (SIL OFL 1.1, © LY Corporation) — Google Fonts ไม่มีฟอนต์นี้
+     จึงโหลดไฟล์ woff2 จากแพ็กเกจ @fontsource/line-seed-sans-th ผ่าน jsDelivr (CDN เดียวกับ Chart.js) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-400-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-700-normal.woff2">
+<style>
+  @font-face { font-family: 'LINE Seed Sans TH'; font-style: normal; font-weight: 400; font-display: swap;
+    src: url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-400-normal.woff2) format('woff2'),
+         url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-400-normal.woff) format('woff'); }
+  @font-face { font-family: 'LINE Seed Sans TH'; font-style: normal; font-weight: 700; font-display: swap;
+    src: url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-700-normal.woff2) format('woff2'),
+         url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-700-normal.woff) format('woff'); }
+  @font-face { font-family: 'LINE Seed Sans TH'; font-style: normal; font-weight: 800; font-display: swap;
+    src: url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-800-normal.woff2) format('woff2'),
+         url(https://cdn.jsdelivr.net/npm/@fontsource/line-seed-sans-th@5.2.1/files/line-seed-sans-th-thai-800-normal.woff) format('woff'); }
+</style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  window.tailwind = window.tailwind || {};
+  tailwind.config = {
+    theme: { extend: {
+      fontFamily: {
+        sans: ['"LINE Seed Sans TH"', 'system-ui', 'sans-serif'],
+        display: ['"LINE Seed Sans TH"', 'system-ui', 'sans-serif']
+      },
+      /* ฟอนต์มีน้ำหนัก 400 / 700 / 800: ผูกน้ำหนักของ Tailwind ให้ตรงไฟล์จริง กันเบราว์เซอร์ทำตัวหนาปลอม */
+      fontWeight: { normal: '400', medium: '400', semibold: '700', bold: '700', extrabold: '800' },
+      colors: Object.fromEntries(['ink','panel','panel2','line','mute','paper','well','btn','btnink','negink','f1','f2','f3','f4','f5','pos','inc','hl','exp','neg']
+        .map(n => [n, `rgb(var(--${n}) / <alpha-value>)`]))
+    } }
+  };
+</script>
+<style>
+  /* ===== จานสี Divergent 5 ระดับ (ซ้าย → ขวา) =====
+     --c1 เขียวเข้มอมมรกต #00876c : รายรับสุทธิ / ยอดบวกหลัก / สำเร็จ
+     --c2 เขียวอ่อน       #80b46c : รายรับรวม / แถบความคืบหน้า
+     --c3 เหลืองนวล       #ecd877 : ตัวเลขหลัก / จุดกึ่งกลาง / ป้ายเน้น
+     --c4 ส้มอบอุ่น       #ec8c4f : รายจ่าย / ปุ่มสำคัญ
+     --c5 แดงคอรัล        #df435b : ยอดติดลบ / เกินเป้า / คำเตือน
+     ใช้ค่าสีตรงตามภาพกับพื้นสี (ปุ่ม แถบ กราฟ) ทั้ง 2 โหมด
+     ส่วนตัวอักษร (--t1..--t5) เป็นโทนเดียวกันที่ปรับความสว่างให้อ่านชัดบนพื้นแต่ละโหมด (คอนทราสต์ ≥ 4.5:1) */
+  :root {
+    --c1: 0 135 108; --c2: 128 180 108; --c3: 236 216 119; --c4: 236 140 79; --c5: 223 67 91;
+  }
+  :root, [data-theme=dark] {
+    color-scheme: dark;
+    --ink: 18 24 23; --panel: 27 35 33; --panel2: 37 47 44; --line: 58 72 68; --well: 12 17 16;
+    --mute: 152 166 161; --paper: 236 241 238;
+    --t1: 0 171 137; --t2: 128 180 108; --t3: 236 216 119; --t4: 236 140 79; --t5: 231 113 131;
+    --btnink: 26 16 8; --negink: 20 8 10;
+    --glow: 0 0 22px rgba(236,216,119,.32);
+  }
+  [data-theme=light] {
+    color-scheme: light;
+    --ink: 246 247 244; --panel: 255 255 255; --panel2: 237 241 237; --line: 212 221 215; --well: 231 236 232;
+    --mute: 88 104 97; --paper: 22 34 30;
+    --t1: 0 117 94; --t2: 74 115 59; --t3: 121 103 17; --t4: 169 77 18; --t5: 202 34 60;
+    --btnink: 26 16 8; --negink: 20 8 10;
+    --glow: none;
+  }
+  /* ชื่อสีที่ทั้งแอปใช้ ทุกตัวดึงจากตัวแปร 5 ระดับด้านบน */
+  :root, [data-theme=dark], [data-theme=light] {
+    --f1: var(--c1); --f2: var(--c2); --f3: var(--c3); --f4: var(--c4); --f5: var(--c5);   /* พื้นสี */
+    --pos: var(--t1); --inc: var(--t2); --hl: var(--t3); --exp: var(--t4); --neg: var(--t5); /* ตัวอักษร */
+    --btn: var(--c4);
+  }
+  html, body { background: rgb(var(--ink)); overscroll-behavior-y: none; }
+  body { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+
+  /* ฟอนต์หลักทั้งแอป: LINE Seed Sans TH (ข้อความ หัวข้อ ปุ่ม ช่องกรอก ตัวเลข) */
+  html, body, button, input, select, textarea, option, canvas {
+    font-family: 'LINE Seed Sans TH', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  body { line-height: 1.6; }
+  .num { font-family: 'LINE Seed Sans TH', system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .leading-none.num { line-height: 1.1; } /* เผื่อพื้นที่สระ/วรรณยุกต์ ไม่ให้ตัวอักษรชนกัน */
+
+  /* ขนาดตัวอักษร 3 ระดับ: ทุกขนาดใน Tailwind เป็น rem จึงขยายทั้งข้อความ ตัวเลข ความสูงปุ่ม และระยะห่างไปพร้อมกัน */
+  html[data-fs=normal] { font-size: 100%; }
+  html[data-fs=large]  { font-size: 112.5%; }
+  html[data-fs=xlarge] { font-size: 125%; }
+  .fs-grid > * { min-width: 0; }
+  /* จอแคบ + ตัวอักษรใหญ่: กริดหลายคอลัมน์เรียงเป็นคอลัมน์เดียว กันตัวเลขล้นการ์ด */
+  @media (max-width: 389px) {
+    html[data-fs=large] .fs-grid { grid-template-columns: minmax(0, 1fr); }
+    html[data-fs=large] .fs-grid > .col-span-2 { grid-column: auto; }
+  }
+  @media (max-width: 479px) {
+    html[data-fs=xlarge] .fs-grid { grid-template-columns: minmax(0, 1fr); }
+    html[data-fs=xlarge] .fs-grid > .col-span-2 { grid-column: auto; }
+  }
+  input::placeholder { color: rgb(var(--mute) / .5); }
+  .glow { text-shadow: var(--glow); }
+  .leader { flex: 1; border-bottom: 2px dotted rgb(var(--line)); margin: 0 8px; transform: translateY(-4px); }
+  .seg { transition: background-color .25s, box-shadow .25s; }
+  .press:active { transform: scale(.97); }
+  .sheet-in { animation: sheet .22s ease-out; }
+  #ptr { transition: transform .2s ease, opacity .2s ease; }
+  #ptr.dragging { transition: none; }
+  .ptr-spin { animation: ptrspin .8s linear infinite; }
+  /* สวิตช์แสดง/ไม่แสดง */
+  .switch { position: relative; flex-shrink: 0; width: 2.75rem; height: 1.6rem; border-radius: 999px; background: rgb(var(--line)); transition: background-color .2s; }
+  .switch::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.2rem; height: 1.2rem; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+  .switch.on { background: rgb(var(--c1)); }
+  .switch.on::after { transform: translateX(1.15rem); }
+  .card-body[hidden], .fx-body[hidden] { display: none !important; }
+  .fx-pair > * { min-width: 0; }
+  /* คู่ช่อง ยอดเงิน | วันหมดอายุ: แบ่งครึ่งเต็มคอลัมน์ · จอแคบมาก/ตัวอักษรใหญ่ เรียงบน-ล่าง */
+  @media (max-width: 374px) { .fx-pair { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 459px) { html[data-fs=large] .fx-pair { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 559px) { html[data-fs=xlarge] .fx-pair { grid-template-columns: minmax(0, 1fr); } }
+  .card-toggle svg { transition: transform .2s; }
+  .card-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  /* แถบเลื่อนไฮไลต์ (Sliding Segmented Control) */
+  .seg-ctl { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: .25rem; border-radius: 1rem; background: rgb(var(--panel2)); border: 1px solid rgb(var(--line)); }
+  .seg-ctl .seg-thumb { position: absolute; top: .25rem; bottom: .25rem; left: .25rem; width: calc((100% - .5rem) / var(--n)); border-radius: .8rem; background: rgb(var(--btn)); box-shadow: 0 2px 8px rgb(0 0 0 / .2); transform: translateX(calc(var(--i) * 100%)); transition: transform .28s cubic-bezier(.3,.7,.3,1); will-change: transform; }
+  .seg-ctl button { position: relative; z-index: 1; min-height: 2.75rem; padding: 0 .15rem; font-weight: 700; white-space: nowrap; font-size: min(.875rem, 3.7vw); color: rgb(var(--mute)); transition: color .2s; }
+  .seg-ctl button[aria-checked="true"] { color: rgb(var(--btnink)); }
+  @media (prefers-reduced-motion: reduce) { .seg-ctl .seg-thumb, .card-toggle svg { transition: none; } }
+  .card-flash { animation: cardflash 1.2s ease-out; }
+  @keyframes cardflash { 0%, 40% { box-shadow: 0 0 0 3px rgb(var(--c3) / .8); } 100% { box-shadow: 0 0 0 3px rgb(var(--c3) / 0); } }
+  @keyframes ptrspin { to { transform: rotate(360deg) } }
+  @keyframes sheet { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .sheet-in { animation: none } .seg { transition: none } #ptr { transition: none } }
+  :focus-visible { outline: 2px solid rgb(var(--btn)); outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-ink text-paper font-sans antialiased">
+
+<!-- ตัวบ่งชี้สไลด์ลงเพื่อรีเฟรช -->
+<div id="ptr" class="fixed inset-x-0 top-0 z-40 flex justify-center pointer-events-none" aria-live="polite" style="transform:translateY(-4rem);opacity:0">
+  <div class="mt-[calc(env(safe-area-inset-top)+0.5rem)] flex items-center gap-2 rounded-full bg-panel2 border border-line shadow-xl px-4 py-2 text-sm text-paper">
+    <svg id="ptrIcon" viewBox="0 0 24 24" class="w-5 h-5 text-pos" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    <span id="ptrText">ดึงลงเพื่อรีเฟรช</span>
+  </div>
+</div>
+
+<div class="mx-auto max-w-lg min-h-screen flex flex-col">
+  <!-- ส่วนหัว: แสดงทุกหน้า -->
+  <header id="appHeader" class="px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-1 flex items-center gap-3">
+    <img src="./SharkDrive.png" alt="โลโก้ RideOn" width="56" height="56" class="w-14 h-14 shrink-0 rounded-[1.1rem] object-cover bg-panel border border-line shadow-lg">
+    <div class="min-w-0 flex-1">
+      <div class="text-2xl font-extrabold leading-tight tracking-tight">RideOn</div>
+      <div class="flex flex-wrap items-baseline gap-x-2 text-sm leading-snug">
+        <span class="font-bold text-hl tracking-wide">Drive Track Earn</span>
+        <span class="text-mute">ขับบันทึกและสร้างรายได้</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" class="flex-1 px-4 pt-4 pb-6"></main>
+
+  <!-- ส่วนท้าย: แสดงทุกหน้า (รายการลิงก์อยู่ที่ FOOTER_LINKS ในสคริปต์) -->
+  <footer id="appFooter" class="mx-4 mt-2 pt-5 border-t border-line/70 pb-[calc(env(safe-area-inset-bottom)+7rem)]"></footer>
+</div>
+
+<!-- แถบบันทึก (เฉพาะหน้าบันทึกรายการ) -->
+<div id="saveBar" class="hidden fixed inset-x-0 z-20 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] px-3">
+  <div class="mx-auto max-w-lg flex items-center gap-3 rounded-3xl bg-panel2/95 backdrop-blur border border-line p-2 pl-5 shadow-2xl">
+    <div class="leading-tight min-w-0">
+      <div class="text-xs text-mute">เหลือสุทธิวันนี้</div>
+      <div id="barNet" class="num text-xl font-bold text-pos">฿0</div>
+    </div>
+    <button data-act="save" id="saveBtn" class="press ml-auto shrink-0 h-14 px-6 rounded-2xl bg-btn text-btnink text-lg font-bold">บันทึก</button>
+  </div>
+</div>
+
+<!-- เมนูล่าง -->
+<nav class="fixed bottom-0 inset-x-0 z-30 bg-ink/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)]">
+  <div class="mx-auto max-w-lg grid grid-cols-5" id="nav"></div>
+</nav>
+
+<div id="undoBar" class="hidden fixed z-40 inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] px-3"></div>
+<div id="toast" class="hidden fixed z-50 inset-x-0 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] px-4 pointer-events-none"></div>
+<div id="modal" class="hidden fixed inset-0 z-50 bg-black/70 items-end justify-center"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script>
+/* ============================================================
+   บัญชีคนขับ — บันทึกรายรับ-รายจ่ายคนขับรถรับจ้าง
+   โครงสร้างคอลัมน์/สูตรอ้างอิงจากชีต "บันทึกรายได้" (ชีตรายวัน/สัปดาห์/เดือน)
+   ============================================================ */
+
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_MON_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+const TH_DAYS_S = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+
+/* ============================================================
+   ลิงก์ในส่วนท้าย — แก้ url ตรงนี้เมื่อมีหน้าจริง (ตอนนี้ชี้หน้าหลักไว้ก่อน)
+   เพิ่ม/ลบ/สลับลำดับรายการได้เลย · icon คืออีโมจิหน้าชื่อลิงก์
+   ============================================================ */
+const FOOTER_BASE_URL = 'https://rideon.rideon-drivo.workers.dev/';
+const FOOTER_LINKS = [
+  { icon: '📖', label: 'คู่มือ & วิธีใช้งาน',  url: FOOTER_BASE_URL },
+  { icon: '💬', label: 'แจ้งปัญหา / แนะนำ',   url: FOOTER_BASE_URL },
+  { icon: '📞', label: 'ช่องทางติดต่อ',       url: FOOTER_BASE_URL },
+  { icon: '🔒', label: 'ความเป็นส่วนตัว',     url: FOOTER_BASE_URL },
+  { icon: '📄', label: 'นโยบาย & เวอร์ชัน',   url: FOOTER_BASE_URL }
+];
+const APP_VERSION = '1.14'; // แสดงเป็น "V 1.14" ในส่วนท้ายและหน้าตั้งค่า · ทุกครั้งที่อัปเดตให้เพิ่มเลขต่อ (1.10, 1.11 …) และตั้งให้ตรงกับ VERSION ใน sw.js
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayISO = () => iso(new Date());
+const num = v => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n > 0 ? n : 0; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, max = 2) => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: max });
+const baht = n => (n < 0 ? '-' : '') + '฿' + fmt(Math.abs(n));
+const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseISO(s)) === s;
+
+function isoWeek(d) { // สัปดาห์แบบ ISO (จันทร์–อาทิตย์) ตรงกับชีต
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7));
+  const y = t.getUTCFullYear();
+  return { week: Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7), year: y };
+}
+
+/* ---------- ข้อมูล & LocalStorage ---------- */
+const KEY = 'driver-ledger:v1';
+const DEFAULTS = {
+  /* อินเซนทีฟ 7 แอป: เปิด/ปิด + % หักรวมของแต่ละแอป (หัก ณ ที่จ่าย, VAT, ค่าคอมฯ รวมเป็นช่องเดียว) */
+  inc_grab: true, inc_bolt: false, inc_lineman: false, inc_indrive: false, inc_tada: false, inc_maxim: false, inc_otherApps: false,
+  rate_grab: 3, rate_bolt: 0, rate_lineman: 0, rate_indrive: 0, rate_tada: 0, rate_maxim: 0, rate_otherApps: 0,
+  /* แสดง/ไม่แสดงในหน้าบันทึกรายการ (ตั้งจากหน้าเครื่องมือ) */
+  /* การ์ดรายได้สุทธิ: เปิด Grab, Bolt, ทิปพิเศษ เป็นค่าเริ่มต้น */
+  show_grab: true, show_bolt: true, show_lineman: false, show_indrive: false, show_tada: false, show_maxim: false,
+  show_otherApps: false, show_desk: false, show_outside: false, show_water: false, show_taxi: false, show_tips: true,
+  showFuel: true,
+  /* รายจ่ายอื่นๆ (เฉพาะเกี่ยวกับรถ): เปิด/ปิดแต่ละรายการ + เรตค่าเสื่อมรถ (บาท/กม.) */
+  oth_toll: true, oth_park: false, oth_clean: false, oth_equip: false, oth_depr: true, deprRate: 0,
+  oth_legacy: false,                     // ช่อง "ค่าใช้จ่ายอื่นๆ" แบบเดิม: แสดงเฉพาะวันที่มีข้อมูลเดิม
+  /* สถิติบนท้องถนน: สวิตช์หลัก + สวิตช์ 3 ส่วน + รูปแบบการกรอก */
+  roadOn: true, road_hours: true, road_km: true, road_trips: true,
+  hoursMode: 'calc',                     // direct = ชั่วโมง+นาที · calc = เวลาเริ่ม/จบ − เวลาพัก (ใช้ร่วมกันทุกกะ)
+  shifts: 1,                             // จำนวนกะทำงาน 1–3
+  kmMode: 'calc',                        // direct = กม. · calc = เลขไมล์สิ้นสุด − เริ่มต้น
+  tripsMode: 'counter',                  // type = พิมพ์ตัวเลข · counter = ปุ่ม −2 / −1 / +1 / +2
+  fuelType: 'ev',                        // โหมดเชื้อเพลิง (ค่ากลาง ใช้ต่อกับโปรไฟล์/ไอคอนได้): ev | oil | hybrid | phev | gas
+  fuel1Name: 'ค่าไฟ', fuel1Unit: 'บาท', fuel1Rate: 1,     // ชุดเดิม: เก็บไว้เป็นป้ายของรายการเก่า (legacy) เท่านั้น
+  fuel2Name: 'ค่าน้ำมัน', fuel2Unit: 'บาท', fuel2Rate: 1,
+  loanDefault: 0,                        // (ชุดเดิม) ค่าผ่อน/เช่าซื้อต่อวัน → ย้ายไปเป็น "ต้นทุนรถ" ในรายจ่ายคงที่แล้ว เก็บคีย์ไว้ไม่ลบ
+  fixedSchema: 1,                        // รายจ่ายคงที่ (settings.fixed = Array ของรายการ)
+  monthlyGoal: 100000,                   // เป้ารายเดือน (คำนวณจาก goalAmount + goalPeriod เสมอ ใช้กับ Dashboard เดิม)
+  goalPeriod: 'month',                   // รอบที่ตั้งเป้า: day | week | month | year
+  goalAmount: null,                      // ยอดเป้าของรอบที่เลือก (null = ยังไม่ย้าย → ใช้ monthlyGoal)
+  goalBasis: 'income',                   // นับเป้าจาก income (รายได้รวม) หรือ net (เหลือสุทธิ)
+  incomeSchema: 2,                       // เวอร์ชันชุดช่องรายได้ (ข้อมูลเก่าไม่มีคีย์นี้ → ย้ายให้ตอนเปิดแอป)
+  incentiveSchema: 2,                    // เวอร์ชันอินเซนทีฟแยกแอป
+  dataSchema: 3                          // 3 = แต่ละวันเก็บ % หักและโหมดเชื้อเพลิงของวันนั้นไว้ (ค่าไม่เปลี่ยนตามการตั้งค่าภายหลัง)
+};
+/* ช่องข้อมูลของแต่ละวัน — คีย์เดิมใช้ต่อทั้งหมด (ข้อมูลเก่าแมปตรงตัว):
+   grab = ได้ Grab → Grab · bolt = ได้ Bolt → Bolt · otherApps = ได้แอพอื่นๆ → แอพอื่นๆ
+   outside = งานนอก → งานนอกรับเอง · tips = อื่นๆ น้ำ+ทิป → ทิปพิเศษ · grabIn = อิน Grab → การ์ดอินเซนทีฟ
+   คีย์ใหม่ (ข้อมูลเก่าเป็น 0): lineman, indrive, tada, maxim, desk (งานโต๊ะ), water (ค่าน้ำ) */
+/* ---------- รายจ่ายคงที่ (Array of Items · เพิ่มรายการใหม่ได้โดยเพิ่มใน FIXED_DEFS) ----------
+   type 'period' = ยอดตามรอบ (รายวัน / รายอาทิตย์ ÷ 7 / รายเดือน ÷ จำนวนวันของเดือนนั้น)
+   type 'expiry' = ยอดก้อน ÷ จำนวนวันที่เหลือจริงก่อนหมดอายุ (ถึงหรือเลยวันหมดอายุ → 0)
+   type 'slots'  = ยอดหักรายวันหลายก้อน (สวิตช์เดียวต่อหัวข้อ) · แต่ละก้อนใส่วันหมดอายุได้ (เว้นว่าง = หักตลอด, เลยวันหมดอายุ → ก้อนนั้น 0)
+   ทุกรายการ: ปิด / เว้นว่าง / 0 / หมดอายุ → คิดเป็น 0 */
+const FIXED_DEFS = [
+  { id: 'carCost',    type: 'period', label: 'ต้นทุนรถ',          on: true,  switchable: false, desc: 'ค่างวด/เช่าซื้อ/ค่าเช่ารถ · เลือกรอบแล้วใส่ยอด แอปเฉลี่ยเป็นรายวันให้' },
+  { id: 'insurance',  type: 'expiry', label: 'ประกันรถ',          on: false, switchable: true },
+  { id: 'tax',        type: 'expiry', label: 'ภาษี',              on: false, switchable: true },
+  { id: 'act',        type: 'expiry', label: 'พ.ร.บ.',            on: false, switchable: true },
+  { id: 'appLoan',    type: 'slots',  label: 'เงินกู้ภายในแอป',     on: true,  switchable: true, note: 'เฉพาะเงินกู้ภายในแอปเท่านั้น ไม่รวมหนี้สินนอกแอป เพื่อโฟกัสรายได้รายจ่ายเกี่ยวกับรถเท่านั้น' },
+  { id: 'appInstall', type: 'slots',  label: 'ผ่อนของภายในแอป',     on: true,  switchable: true, note: 'เฉพาะผ่อนของภายในแอปเท่านั้น ไม่รวมการผ่อนนอกแอป เพื่อโฟกัสรายได้รายจ่ายเกี่ยวกับรถเท่านั้น' }
+];
+const FIXED_SLOTS = 3;
+const PERIODS = [['day', 'รายวัน'], ['week', 'รายอาทิตย์'], ['month', 'รายเดือน']];
+const fixedDef = id => FIXED_DEFS.find(d => d.id === id);
+/* รายการเริ่มต้นของ 1 ข้อ */
+const fixedBlank = d => ({ id: d.id, on: d.on, amount: 0, ...(d.type === 'period' ? { period: 'day' } : {}), ...(d.type === 'expiry' ? { expiry: '' } : {}),
+  ...(d.type === 'slots' ? { slots: Array.from({ length: FIXED_SLOTS }, () => ({ amount: 0, expiry: '' })) } : {}) });
+/* จัดรูป settings.fixed ให้ครบทุกข้อตามลำดับ FIXED_DEFS (เก็บค่าที่ผู้ใช้ตั้งไว้ และเก็บรายการที่ไม่รู้จักไว้ท้ายสุด ไม่ลบทิ้ง) */
+function normalizeFixed(st = db.settings) {
+  const saved = Array.isArray(st.fixed) ? st.fixed.filter(x => x && typeof x === 'object' && typeof x.id === 'string') : [];
+  const out = FIXED_DEFS.map(d => {
+    const b = fixedBlank(d), x = saved.find(i => i.id === d.id) || {};
+    const o = { ...b, on: typeof x.on === 'boolean' ? x.on : b.on, amount: num(x.amount) };
+    if (d.type === 'period') o.period = PERIODS.some(([v]) => v === x.period) ? x.period : 'day';
+    if (d.type === 'expiry') o.expiry = validDate(String(x.expiry || '')) ? x.expiry : '';
+    if (d.type === 'slots') o.slots = b.slots.map((sl, i) => { const y = (x.slots || [])[i] || {}; return { amount: num(y.amount), expiry: validDate(String(y.expiry || '')) ? y.expiry : '' }; });
+    if (!d.switchable) o.on = true;
+    return o;
+  });
+  saved.forEach(x => { if (!fixedDef(x.id)) out.push(x); });
+  st.fixed = out;
+}
+/* ก้อนที่ยังหักอยู่ ณ วันที่ date: ไม่ใส่วันหมดอายุ หรือยังไม่เลยวันหมดอายุ (วันหมดอายุเองยังหัก) */
+const slotActive = (sl, date) => !sl.expiry || date <= sl.expiry;
+/* ---------- เป้าหมาย: ตั้งได้ 4 รอบ แปลงผ่านยอดต่อปี (วัน 365 · สัปดาห์ 52 · เดือน 12 · ปี 1) ---------- */
+const GOAL_PERIODS = [['day', 'รายวัน'], ['week', 'รายสัปดาห์'], ['month', 'รายเดือน'], ['year', 'รายปี']];
+const GOAL_PER_YEAR = { day: 365, week: 52, month: 12, year: 1 };
+/* เป้าของรอบ p (ใช้ได้ทั้งหน้าเครื่องมือและ Dashboard เมื่อสลับมุมมองรายวัน/สัปดาห์/เดือน/ปี) */
+const goalFor = (p, st = db.settings) => num(st.goalAmount) * GOAL_PER_YEAR[st.goalPeriod in GOAL_PER_YEAR ? st.goalPeriod : 'month'] / GOAL_PER_YEAR[p];
+/* ย้ายเป้ารายเดือนเดิม → เป้าแบบเลือกรอบ (ทำครั้งเดียว) */
+function migrateGoal(st = db.settings) {
+  if (!(st.goalPeriod in GOAL_PER_YEAR)) st.goalPeriod = 'month';
+  const was = st.monthlyGoal;
+  if (st.goalAmount === null || st.goalAmount === undefined || !isFinite(st.goalAmount)) { st.goalAmount = num(st.monthlyGoal); st.goalPeriod = 'month'; save(); }
+  st.monthlyGoal = r2(goalFor('month', st)); if (st.monthlyGoal !== was) save();
+}
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
+/* ยอดเฉลี่ยต่อวันของ 1 ข้อ ณ วันที่ date */
+function fixedDaily(it, date) {
+  const d = fixedDef(it.id); if (!d) return 0;
+  if (!it.on) return 0;
+  if (d.type === 'slots') return it.slots.reduce((a, sl) => a + (slotActive(sl, date) ? num(sl.amount) : 0), 0);
+  if (!(it.amount > 0)) return 0;
+  if (d.type === 'period') {
+    if (it.period === 'week') return it.amount / 7;
+    if (it.period === 'month') { const dt = parseISO(date); return it.amount / new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate(); }
+    return it.amount;
+  }
+  if (d.type === 'expiry') { if (!it.expiry) return 0; const left = daysBetween(date, it.expiry); return left > 0 ? it.amount / left : 0; }
+  return 0;
+}
+const r2 = n => Math.round(n * 100) / 100;
+/* ยอดหักรายจ่ายคงที่ของวันใหม่: { รายการ: ยอด } (เฉพาะที่มากกว่า 0) */
+function fixedFor(date) {
+  const o = {}; db.settings.fixed.forEach(it => { const v = r2(fixedDaily(it, date)); if (v > 0) o[it.id] = v; });
+  return o;
+}
+const fixedSum = f => Object.values(f || {}).reduce((a, v) => a + v, 0);
+const fixedLabel = id => (fixedDef(id) || {}).label || id;
+
+const FIELDS = ['grab', 'grabIn', 'bolt', 'lineman', 'indrive', 'tada', 'maxim', 'otherApps', 'desk', 'outside', 'water', 'tips', 'hours', 'fuel1', 'fuel2', 'loan', 'km',
+  'boltIn', 'linemanIn', 'indriveIn', 'tadaIn', 'maximIn', 'otherAppsIn', // อินเซนทีฟ (ยอดก่อนหัก) แยกแอป — grabIn คือ อิน Grab เดิม
+  'taxi', 'otherExp', 'trips',   // Taxi Meter, ค่าใช้จ่ายอื่นๆ (แบบเดิม), จำนวนเที่ยว
+  'toll', 'park', 'clean', 'equip',   // รายจ่ายอื่นๆ: ทางด่วน, จอด/ผ่านทาง, ทำความสะอาด, อุปกรณ์
+  'odoStart', 'odoEnd', 'brk', 'deprRate'];   // เลขไมล์เริ่ม/สิ้นสุด, เวลาพัก (นาที), เรตค่าเสื่อมที่ล็อกไว้กับวันนั้น (บาท/กม.)
+/* fuel1 / fuel2 = จำนวนเงิน (บาท) ของช่องเชื้อเพลิง 1 และ 2 ตามโหมดของวันนั้น */
+const FUEL_MODES = {
+  ev:     { label: 'ไฟฟ้า',   slots: ['ชาร์จบ้าน', 'ชาร์จตู้'] },
+  oil:    { label: 'น้ำมัน',   slots: ['เบนซิน', 'ดีเซล'] },
+  hybrid: { label: 'ไฮบริด',  slots: ['น้ำมัน', 'LPG'] },
+  phev:   { label: 'ปลั๊กอิน', slots: ['น้ำมัน', 'ค่าไฟ'] },
+  gas:    { label: 'แก๊ส',    slots: ['น้ำมัน', 'LPG / NGV'] }
+};
+const FUEL_ORDER = ['ev', 'oil', 'hybrid', 'phev', 'gas'];
+const FUEL_KEY = 'driver-ledger:fuelType'; // สำเนาค่ากลางให้ส่วนอื่น (เช่น โปรไฟล์) อ่านได้ง่าย
+/* ป้ายของช่องเชื้อเพลิงตามโหมด (รายการเก่าก่อนมีโหมด ใช้ชื่อที่เคยตั้งไว้) */
+const fuelMode = t => t === 'legacy' ? { label: 'แบบเดิม', slots: [db.settings.fuel1Name || 'เชื้อเพลิง 1', db.settings.fuel2Name || 'เชื้อเพลิง 2'] } : (FUEL_MODES[t] || FUEL_MODES.ev);
+let db = { settings: { ...DEFAULTS }, entries: {} };
+
+/* ช่องในหน้าบันทึกรายการ ↔ สวิตช์แสดง/ซ่อน */
+/* รายการในการ์ดรายได้สุทธิ ตามลำดับนี้ */
+const INCOME_FIELDS = ['grab', 'bolt', 'lineman', 'indrive', 'tada', 'maxim', 'otherApps', 'desk', 'outside', 'water', 'taxi', 'tips'];
+const APP_FIELDS = ['grab', 'bolt', 'lineman', 'indrive', 'tada', 'maxim', 'otherApps'];   // รายได้จากแอพ
+const EXTRA_FIELDS = ['desk', 'outside', 'water', 'taxi', 'tips'];                                     // รายได้อื่นๆ + ทิป
+const FIELD_LABEL = { grab: 'Grab', bolt: 'Bolt', lineman: 'LINE MAN', indrive: 'inDrive', tada: 'TADA', maxim: 'Maxim', otherApps: 'แอพอื่นๆ',
+  desk: 'งานโต๊ะ', outside: 'งานนอกรับเอง', water: 'ค่าน้ำ', taxi: 'Taxi Meter', tips: 'ทิปพิเศษ', grabIn: 'อิน Grab', fuel1: 'เชื้อเพลิง 1', fuel2: 'เชื้อเพลิง 2' };
+/* อินเซนทีฟ: 7 แอปตามลำดับนี้ (ไม่รวมงานนอกแอพ) — ช่องข้อมูลรายวัน <แอป>In เก็บยอดก่อนหัก */
+const INC_APPS = ['grab', 'bolt', 'lineman', 'indrive', 'tada', 'maxim', 'otherApps'];
+const inKey = a => a + 'In';
+const IN_FIELDS = INC_APPS.map(inKey);
+INC_APPS.forEach(a => { FIELD_LABEL[inKey(a)] = FIELD_LABEL[a]; });
+const rateOf = (a, s = db.settings) => Math.min(100, Math.max(0, Number(s['rate_' + a]) || 0));
+/* รายจ่ายอื่นๆ (เฉพาะรายจ่ายเกี่ยวกับรถและการวิ่งงาน) */
+const OTHER_DEFS = [
+  { k: 'toll',  key: 'oth_toll',  label: 'ค่าทางด่วน',          desc: 'ทางด่วนหรือด่านเก็บเงินระหว่างรับ-ส่งงาน ที่ต้องจ่ายเอง' },
+  { k: 'park',  key: 'oth_park',  label: 'ค่าจอด / ผ่านทาง',     desc: 'ค่าจอดรถและค่าผ่านทางอื่นๆ เฉพาะเกี่ยวกับงานวิ่ง' },
+  { k: 'clean', key: 'oth_clean', label: 'ค่าทำความสะอาดรถ',    desc: 'ล้างรถ ดูดฝุ่น หรือดูแลความสะอาดห้องโดยสาร' },
+  { k: 'equip', key: 'oth_equip', label: 'ค่าอุปกรณ์',           desc: 'อุปกรณ์หรือของใช้ที่ซื้อมาใช้บนรถเพื่อวิ่งงาน' }
+];
+const OTHER_FIELDS = OTHER_DEFS.map(d => d.k);
+const DEPR_DESC = 'เรตบาท/กม. คูณระยะทาง • แนะนำแยกเก็บเป็นเงินสำรองห้ามลืม';
+const SHOW_KEY = { ...Object.fromEntries(INCOME_FIELDS.map(k => [k, 'show_' + k])), ...Object.fromEntries(INC_APPS.map(a => [inKey(a), 'inc_' + a])),
+  ...Object.fromEntries(OTHER_DEFS.map(d => [d.k, d.key])), otherExp: 'oth_legacy',
+  hours: 'road_hours', brk: 'road_hours', km: 'road_km', odoStart: 'road_km', odoEnd: 'road_km', trips: 'road_trips' }; // การ์ดเชื้อเพลิงแสดงเสมอ (ช่องที่ไม่กรอกคิดเป็น 0)
+const sumOf = (e, keys) => keys.reduce((a, k) => a + (e[k] || 0), 0);
+const isShown = k => !SHOW_KEY[k] || (db.settings[SHOW_KEY[k]] !== false && (!SHOW_KEY[k].startsWith('road_') || db.settings.roadOn !== false));
+/* เรทหักอินเซนทีฟ (หักจากยอดก่อนหักทั้งหมด รวมกันไม่เกิน 100%) */
+/* แยกอินเซนทีฟรายแอปของ 1 วัน: ยอดก่อนหัก × % หักของแอปนั้น */
+/* % หักของวันนั้น: ใช้ค่าที่ล็อกไว้กับรายการ (ถ้ามี) ไม่งั้นใช้ค่าปัจจุบัน */
+const dayRate = (e, a, s = db.settings) => e.rates && e.rates[a] !== undefined ? Math.min(100, Math.max(0, Number(e.rates[a]) || 0)) : rateOf(a, s);
+const incentiveOf = (e, s = db.settings) => INC_APPS.map(a => {
+  const gross = e[inKey(a)] || 0, ded = gross * dayRate(e, a, s) / 100;
+  return { app: a, gross, ded, net: gross - ded };
+});
+let storageOK = true;
+
+function sanitize(e) {
+  if (!e || typeof e !== 'object' || !validDate(String(e.date))) return null;
+  const o = { date: e.date };
+  FIELDS.forEach(k => o[k] = num(e[k]));
+  if (e.rates && typeof e.rates === 'object') { o.rates = {}; INC_APPS.forEach(a => { if (e.rates[a] !== undefined) o.rates[a] = Math.min(100, num(e.rates[a])); }); }
+  if (typeof e.fuelType === 'string' && (FUEL_MODES[e.fuelType] || e.fuelType === 'legacy')) o.fuelType = e.fuelType;
+  ['tStart', 'tEnd'].forEach(k => { if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(e[k] || ''))) o[k] = e[k]; });
+  if (e.hMode === 'direct' || e.hMode === 'calc') o.hMode = e.hMode;
+  if ([1, 2, 3].includes(e.shiftN)) o.shiftN = e.shiftN;
+  if (Array.isArray(e.shifts)) o.shifts = e.shifts.slice(0, 3).map(x => {
+    const y = x && typeof x === 'object' ? x : {}, t = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v || '')) ? v : '';
+    return { tStart: t(y.tStart), tEnd: t(y.tEnd), brk: Math.min(120, num(y.brk)), hours: Math.min(24, num(y.hours)) };
+  });
+  if (e.kmMode === 'direct' || e.kmMode === 'calc') o.kmMode = e.kmMode;
+  if (e.fixed && typeof e.fixed === 'object') { o.fixed = {}; Object.keys(e.fixed).forEach(k => { const v = num(e.fixed[k]); if (v > 0) o.fixed[k] = v; }); }
+  return o;
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    db.settings = { ...DEFAULTS, ...(p.settings || {}) }; // ข้อมูลเก่าไม่มีคีย์ใหม่ → ใช้ค่าเริ่มต้น (แสดงทุกการ์ด, หักเฉพาะคอมมิชชัน)
+    Object.values(p.entries || {}).forEach(e => { const c = sanitize(e); if (c) db.entries[c.date] = c; });
+    migrateIncome(p.settings && p.settings.incomeSchema);
+    migrateIncentive(p.settings || {});
+    migrateDaily(p.settings || {});
+    migrateFixed(p.settings || {});
+  } catch (err) { storageOK = false; }
+}
+/* ย้ายไปชุดรายได้ 11 รายการ (ทำครั้งเดียว): ใช้ค่าเริ่มต้นใหม่ แล้วเปิดช่องที่ข้อมูลเก่ามีค่าอยู่ให้อัตโนมัติ */
+function migrateIncome(savedSchema) {
+  const st = db.settings;
+  if (savedSchema === 2) return;
+  INCOME_FIELDS.forEach(k => { st['show_' + k] = DEFAULTS['show_' + k]; });
+  Object.values(db.entries).forEach(e => INCOME_FIELDS.forEach(k => { if (e[k] > 0) st['show_' + k] = true; }));
+  ['showGrab', 'showBolt', 'showOtherApps', 'showOutside', 'showTips'].forEach(k => delete st[k]); // สวิตช์ชุดก่อน
+  st.incomeSchema = 2;
+  save();
+}
+/* ย้ายไปอินเซนทีฟแยก 7 แอป (ทำครั้งเดียว): เรทเดิม (คอมฯ + หัก ณ ที่จ่าย + VAT) → % หักของ Grab, อิน Grab เดิมอยู่ช่อง Grab อยู่แล้ว */
+function migrateIncentive(raw) {
+  const st = db.settings;
+  if (raw.incentiveSchema === 2) return;
+  const old = (raw.commission === undefined ? 3 : Number(raw.commission) || 0) + (Number(raw.wht) || 0) + (Number(raw.vat) || 0);
+  INC_APPS.forEach(a => { st['inc_' + a] = DEFAULTS['inc_' + a]; st['rate_' + a] = DEFAULTS['rate_' + a]; });
+  st.rate_grab = Math.min(100, old);
+  Object.values(db.entries).forEach(e => INC_APPS.forEach(a => { if (e[inKey(a)] > 0) st['inc_' + a] = true; }));
+  ['commission', 'wht', 'vat', 'showIncentive'].forEach(k => delete st[k]);
+  st.incentiveSchema = 2;
+  save();
+}
+/* ล็อกค่ารายวัน (ทำครั้งเดียว): รายการเก่าเก็บ % หักปัจจุบันไว้กับวันนั้น และแปลงเชื้อเพลิง (จำนวน × ราคา) เป็นบาท */
+function migrateDaily(raw) {
+  if (raw.dataSchema === 3) return;
+  const st = db.settings, r1 = raw.fuel1Rate === undefined ? 1 : num(raw.fuel1Rate), r2 = raw.fuel2Rate === undefined ? 1 : num(raw.fuel2Rate);
+  Object.values(db.entries).forEach(e => {
+    if (!e.rates) e.rates = Object.fromEntries(INC_APPS.map(a => [a, rateOf(a)]));
+    if (!e.fuelType) { e.fuel1 = e.fuel1 * r1; e.fuel2 = e.fuel2 * r2; e.fuelType = 'legacy'; }
+  });
+  st.fuel1Rate = 1; st.fuel2Rate = 1;
+  if (!FUEL_MODES[st.fuelType]) st.fuelType = 'ev';
+  st.dataSchema = 3;
+  save();
+}
+/* รายจ่ายคงที่ (ทำครั้งเดียว): ค่าผ่อน/เช่าซื้อต่อวันเดิม → ต้นทุนรถ (รายวัน) · ยอดของวันเก่าใน e.loan ไม่เปลี่ยน */
+function migrateFixed(raw) {
+  const st = db.settings;
+  if (raw.fixedSchema === 1 && Array.isArray(raw.fixed)) { normalizeFixed(st); return; }
+  normalizeFixed(st);
+  const old = num(raw.loanDefault);
+  if (old > 0) { const c = st.fixed.find(x => x.id === 'carCost'); c.amount = old; c.period = 'day'; }
+  st.fixedSchema = 1;
+  save();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); storageOK = true; }
+  catch (err) { storageOK = false; toast('บันทึกลงเครื่องไม่ได้ (พื้นที่เต็ม หรือเปิดโหมดส่วนตัวอยู่)', { err: true }); }
+}
+
+/* ---------- สูตรคำนวณ (อ้างอิงคอลัมน์ในชีตรายวัน) ----------
+   รวมเชื้อเพลิง = เชื้อเพลิง1 × เรท1 + เชื้อเพลิง2 × เรท2
+   อินเซนทีฟสุทธิ = Σ ยอดก่อนหักของแต่ละแอป × (1 − % หักของแอปนั้น)  (ค่าเริ่มต้น Grab หัก 3% = สูตรเดิม)
+   รวมได้ปัจจุบัน = Grab + อินเซนทีฟสุทธิ + Bolt + LINE MAN + inDrive + TADA + Maxim + แอพอื่นๆ
+   ได้อื่นๆ+ทิป   = งานโต๊ะ + งานนอกรับเอง + ค่าน้ำ + ทิปพิเศษ
+   (ใช้ค่าที่บันทึกไว้ของแต่ละวัน วันที่เปิดช่องไม่เท่ากันก็คิดถูกต้อง เพราะช่องที่ไม่ได้ใช้เก็บเป็น 0)
+   รวมได้ทั้งหมด  = รวมได้ปัจจุบัน + ได้อื่นๆ+ทิป
+   รวมจ่าย       = รวมเชื้อเพลิง (ช่อง 1 + ช่อง 2, บาท) + รายจ่ายคงที่ของวัน (loan · ล็อกไว้ตอนบันทึก)
+                 + รายจ่ายอื่นๆ (ทางด่วน + จอด/ผ่านทาง + ทำความสะอาด + อุปกรณ์ + ค่าใช้จ่ายอื่นๆ เดิม + ค่าเสื่อมรถ)
+   ค่าเสื่อมรถ    = กม. ของวัน × เรตบาท/กม. ที่ล็อกไว้ตอนบันทึก (วันเก่าก่อนมีฟีเจอร์นี้ = 0)
+   ชั่วโมง (ระบบคำนวณ) = (เวลาจบ − เวลาเริ่ม, ข้ามเที่ยงคืนได้) − เวลาพัก, ไม่ติดลบ
+   เหลือเน็ต      = รวมได้ทั้งหมด − รวมจ่าย
+   รายได้/กิโล = รวมได้ทั้งหมด ÷ Kilo,  เชื้อเพลิง/กิโล = รวมเชื้อเพลิง ÷ Kilo */
+function calc(e, s = db.settings) {
+  const fuelCost = (e.fuel1 || 0) + (e.fuel2 || 0);   // ต้นทุนพลังงานของวัน (บาท)
+  const inc = incentiveOf(e, s), inGross = inc.reduce((a, x) => a + x.gross, 0), inDed = inc.reduce((a, x) => a + x.ded, 0), inNet = inGross - inDed;
+  const appIncome = sumOf(e, APP_FIELDS) + inNet;
+  const extra = sumOf(e, EXTRA_FIELDS);
+  const income = appIncome + extra;
+  const depr = r2((e.km || 0) * (e.deprRate || 0));          // ค่าเสื่อมรถ = กม. × เรตที่ล็อกไว้กับวันนั้น
+  const otherCost = sumOf(e, OTHER_FIELDS) + (e.otherExp || 0) + depr;
+  const expense = fuelCost + (e.loan || 0) + otherCost;
+  return {
+    fuelCost, inc, inGross, inDed, inNet, appIncome, extra, income, expense, net: income - expense, depr, otherCost,
+    perKm: e.km > 0 ? income / e.km : 0,
+    fuelPerKm: e.km > 0 ? fuelCost / e.km : 0,
+    perHour: e.hours > 0 ? income / e.hours : 0
+  };
+}
+const isWorkDay = (e, c) => c.income > 0 || e.km > 0 || e.hours > 0 || e.trips > 0;
+
+/* อินเซนทีฟสะสมทั้งปี (ทุกแอป) */
+function yearIncentive(y) {
+  const o = { gross: 0, ded: 0, net: 0 };
+  Object.values(db.entries).forEach(e => { if (e.date.startsWith(y + '-')) { const c = calc(e); o.gross += c.inGross; o.ded += c.inDed; o.net += c.inNet; } });
+  return o;
+}
+function monthData(y, m) {
+  const s = db.settings, prefix = `${y}-${pad(m + 1)}-`, dim = new Date(y, m + 1, 0).getDate();
+  const rows = Object.values(db.entries).filter(e => e.date.startsWith(prefix))
+    .sort((a, b) => a.date < b.date ? -1 : 1).map(e => ({ e, c: calc(e, s) }));
+  const T = { income: 0, expense: 0, net: 0, fuelCost: 0, loan: 0, km: 0, hours: 0, grab: 0, inNet: 0, inGross: 0, inDed: 0, bolt: 0, otherApps: 0, extra: 0, incApp: {} };
+  rows.forEach(({ e, c }) => {
+    T.income += c.income; T.expense += c.expense; T.net += c.net; T.fuelCost += c.fuelCost; T.loan += e.loan;
+    T.km += e.km; T.hours += e.hours; T.grab += e.grab; T.inNet += c.inNet; T.inGross += c.inGross; T.inDed += c.inDed;
+    c.inc.forEach(x => { const o = T.incApp[x.app] || (T.incApp[x.app] = { gross: 0, ded: 0, net: 0 }); o.gross += x.gross; o.ded += x.ded; o.net += x.net; }); T.bolt += e.bolt; T.otherApps += sumOf(e, ['lineman', 'indrive', 'tada', 'maxim', 'otherApps']); T.extra += c.extra;
+  });
+  const work = rows.filter(r => isWorkDay(r.e, r.c)).length;
+  const now = new Date();
+  const cur = now.getFullYear() === y && now.getMonth() === m;
+  const past = y < now.getFullYear() || (y === now.getFullYear() && m < now.getMonth());
+  const remaining = past ? 0 : cur ? dim - now.getDate() + (db.entries[todayISO()] ? 0 : 1) : dim;
+  const goal = s.monthlyGoal, val = s.goalBasis === 'net' ? T.net : T.income;
+  const gap = Math.max(0, goal - val);
+  const weeks = {};
+  rows.forEach(({ e, c }) => {
+    const w = isoWeek(parseISO(e.date)), k = w.year + '-' + w.week;
+    const o = weeks[k] || (weeks[k] = { week: w.week, from: e.date, to: e.date, income: 0, net: 0, expense: 0, km: 0 });
+    o.to = e.date; o.income += c.income; o.net += c.net; o.expense += c.expense; o.km += e.km;
+  });
+  return {
+    y, m, dim, rows, T, work, remaining, goal, val, gap,
+    pct: goal > 0 ? val / goal * 100 : 0,
+    perDay: remaining > 0 ? gap / remaining : 0,
+    perWork: work ? T.income / work : 0, netPerWork: work ? T.net / work : 0,
+    perKm: T.km ? T.income / T.km : 0, fuelPerKm: T.km ? T.fuelCost / T.km : 0,
+    perHour: T.hours ? T.income / T.hours : 0, fuelPct: T.income ? T.fuelCost / T.income * 100 : 0,
+    weeks: Object.values(weeks).sort((a, b) => a.from < b.from ? -1 : 1)
+  };
+}
+
+/* ---------- สถานะหน้าจอ ---------- */
+const now0 = new Date();
+const ui = {
+  tab: 'dash',
+  month: { y: now0.getFullYear(), m: now0.getMonth() },
+  hist: `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}`,
+  recDate: todayISO(), draft: null, draftDate: null, dirty: false
+};
+let charts = [];
+
+/* ---------- ธีม 4 แบบ: สว่าง / มืด / อัตโนมัติตามเวลา / ตามเครื่อง (เก็บใน LocalStorage แยกจากข้อมูลรายการ) ---------- */
+const THEME_KEY = 'driver-ledger:theme', THEMES = ['light', 'dark', 'auto', 'system'];
+const THEME_LABEL = { light: 'สว่าง', dark: 'มืด', auto: 'อัตโนมัติ', system: 'ตามเครื่อง' };
+let themePref = 'system';
+try { const t = localStorage.getItem(THEME_KEY); if (THEMES.includes(t)) themePref = t; } catch (err) {}
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+const isNight = (d = new Date()) => d.getHours() < 6 || d.getHours() >= 18; // มืด 18:00-05:59, สว่าง 06:00-17:59
+const effTheme = () => themePref === 'auto' ? (isNight() ? 'dark' : 'light')
+  : themePref === 'system' ? (mq.matches ? 'dark' : 'light') : themePref;
+let shownTheme = null;
+function applyTheme() {
+  const t = effTheme();
+  document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#121817' : '#f6f7f4';
+  const changed = shownTheme !== null && shownTheme !== t;
+  shownTheme = t;
+  return changed;
+}
+function setTheme(v) {
+  if (!THEMES.includes(v)) return;
+  themePref = v; try { localStorage.setItem(THEME_KEY, v); } catch (err) {}
+  applyTheme(); scheduleAutoTheme(); render(true);
+}
+/* เช็กธีมใหม่: ถ้าสีเปลี่ยน ให้วาดหน้าใหม่ (กราฟอ่านสีจากธีม) — ไม่วาดใหม่ระหว่างพิมพ์ตัวเลขถ้าไม่จำเป็น */
+function refreshTheme() { if (applyTheme()) render(true); }
+/* อัตโนมัติ: ตั้งเวลาไว้ที่ 06:00 / 18:00 ถัดไป + เช็กซ้ำทุกนาทีและเมื่อกลับมาเปิดแอป (มือถือมักพักตัวจับเวลาไว้) */
+let autoTimer = null;
+function scheduleAutoTheme() {
+  clearTimeout(autoTimer); autoTimer = null;
+  if (themePref !== 'auto') return;
+  const now = new Date(), next = new Date(now);
+  next.setHours(now.getHours() < 6 ? 6 : now.getHours() < 18 ? 18 : 30, 0, 0, 0); // 30 = 06:00 ของวันถัดไป
+  autoTimer = setTimeout(() => { refreshTheme(); scheduleAutoTheme(); }, Math.min(next - now + 500, 2 ** 31 - 1));
+}
+setInterval(() => { if (themePref === 'auto') refreshTheme(); }, 60000);
+const onWake = () => { if (document.visibilityState !== 'hidden') { refreshTheme(); scheduleAutoTheme(); } };
+document.addEventListener('visibilitychange', onWake);
+window.addEventListener('focus', onWake);
+window.addEventListener('pageshow', onWake);
+const onSystemTheme = () => { if (themePref === 'system') refreshTheme(); };
+if (mq.addEventListener) mq.addEventListener('change', onSystemTheme); else if (mq.addListener) mq.addListener(onSystemTheme);
+
+/* ---------- ขนาดตัวอักษร 3 ระดับ (เก็บใน LocalStorage) ---------- */
+const FS_KEY = 'driver-ledger:fontSize', FONT_SIZES = ['normal', 'large', 'xlarge'];
+const FS_LABEL = { normal: 'ปกติ', large: 'ใหญ่', xlarge: 'ใหญ่มาก' }, FS_SCALE = { normal: 1, large: 1.125, xlarge: 1.25 };
+let fontSizePref = 'normal';
+try { const f = localStorage.getItem(FS_KEY); if (FONT_SIZES.includes(f)) fontSizePref = f; } catch (err) {}
+function applyFontSize() { document.documentElement.setAttribute('data-fs', fontSizePref); }
+function setFontSize(v) {
+  if (!FONT_SIZES.includes(v)) return;
+  fontSizePref = v; try { localStorage.setItem(FS_KEY, v); } catch (err) {}
+  applyFontSize(); render(true);
+}
+
+/* ---------- UI ชิ้นย่อย ---------- */
+const ICON = {
+  dash: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+  rec: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+  tools: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/>',
+  set: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+};
+const NAV = [['dash', 'Dashboard'], ['rec', 'บันทึกรายการ'], ['hist', 'ประวัติ'], ['tools', 'เครื่องมือ'], ['set', 'ตั้งค่า']];
+const CIRCLE_BTN = 'press w-[min(3rem,12vw)] h-[min(3rem,12vw)] shrink-0 grid place-items-center overflow-hidden rounded-full bg-panel border border-line text-[min(1.5rem,6.5vw)] leading-none text-paper';
+const BTN_GHOST = 'press h-14 rounded-2xl bg-panel2 border border-line text-base font-semibold';
+
+/* ส่วนท้าย: ลิงก์ตัวเล็กจัดกึ่งกลาง คั่นด้วยจุด ขึ้นบรรทัดใหม่เองเมื่อจอแคบ ปิดท้ายด้วยเวอร์ชัน */
+function renderFooter() {
+  const el = $('#appFooter'); if (!el) return;
+  const dot = '<span data-sep class="text-mute/60 select-none" aria-hidden="true">•</span>';
+  el.innerHTML = `
+  <nav aria-label="ลิงก์ช่วยเหลือ" class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[0.8125rem] leading-relaxed">
+    ${FOOTER_LINKS.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 py-1 text-pos font-medium hover:underline underline-offset-4"><span aria-hidden="true">${l.icon}</span><span>${esc(l.label)}</span></a>`).join(dot)}
+  </nav>
+  <div class="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-mute">
+    <span>© ${new Date().getFullYear()} RideOn</span>${dot}<span>ข้อมูลเก็บในเครื่องนี้</span>${dot}<span class="num">V ${esc(APP_VERSION)}</span>
+  </div>`;
+  tidySeparators();
+}
+/* ซ่อนจุดคั่นที่ตกไปอยู่ต้นหรือท้ายบรรทัดเมื่อรายการขึ้นบรรทัดใหม่ */
+function tidySeparators() {
+  document.querySelectorAll('#appFooter [data-sep]').forEach(d => {
+    d.style.visibility = '';
+    const a = d.previousElementSibling, b = d.nextElementSibling;
+    if (!a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    if (Math.abs(ra.top - rb.top) > 4) d.style.visibility = 'hidden';
+  });
+}
+
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(([k, label]) => `
+    <button data-act="tab" data-tab="${k}" class="press h-[4.25rem] min-w-0 px-0.5 flex flex-col items-center justify-center gap-0.5 ${ui.tab === k ? 'text-hl' : 'text-mute'}" ${ui.tab === k ? 'aria-current="page"' : ''}>
+      <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="${ui.tab === k ? 2.4 : 1.9}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>
+      <span class="max-w-full whitespace-nowrap text-[min(0.6875rem,2.9vw)] leading-tight font-medium text-center">${label}</span>
+    </button>`).join('');
+}
+
+function toast(msg, o = {}) {
+  const el = $('#toast');
+  el.innerHTML = `<div class="sheet-in mx-auto max-w-lg flex items-center gap-3 rounded-2xl px-4 py-3 border ${o.err ? 'bg-panel2 border-neg/60 text-neg' : 'bg-panel2 border-line text-paper'} shadow-2xl pointer-events-auto">
+    <span class="flex-1 text-sm">${esc(msg)}</span>${o.action ? `<button id="toastAct" class="press h-10 px-4 rounded-xl bg-btn text-btnink text-sm font-bold">${esc(o.action.label)}</button>` : ''}</div>`;
+  el.classList.remove('hidden');
+  if (o.action) $('#toastAct').onclick = () => { o.action.fn(); el.classList.add('hidden'); };
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.add('hidden'), o.action ? 6000 : 2600);
+}
+
+function ask({ title, body, buttons }) {
+  return new Promise(res => {
+    const el = $('#modal');
+    el.innerHTML = `<div class="sheet-in w-full max-w-lg bg-panel border-t border-line rounded-t-[28px] p-5 pb-[calc(env(safe-area-inset-bottom)+20px)]" role="dialog" aria-modal="true">
+      <div class="text-lg font-bold">${esc(title)}</div>
+      <p class="mt-1 text-sm text-mute leading-relaxed">${body}</p>
+      <div class="mt-5 grid gap-2">${buttons.map((b, i) => `<button data-i="${i}" class="press h-14 rounded-2xl text-base font-bold ${b.cls || BTN_GHOST}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    el.classList.remove('hidden'); el.classList.add('flex');
+    const close = v => { el.classList.add('hidden'); el.classList.remove('flex'); el.innerHTML = ''; res(v); };
+    el.onclick = ev => { const b = ev.target.closest('[data-i]'); if (b) close(buttons[+b.dataset.i].value); else if (ev.target === el) close(null); };
+  });
+}
+const PRIMARY = 'bg-btn text-btnink', DANGER = 'bg-f5 text-negink';
+/* ---------- ลบข้อมูลทั้งหมดแบบกู้คืนได้ 10 วินาที ----------
+   ข้อมูลที่ลบพักไว้ใน LocalStorage (driver-ledger:pendingClear) พร้อมเวลาหมดอายุ → รีเฟรชระหว่างนับถอยหลังก็ยังกู้คืนได้ · ครบเวลาแล้วลบถาวร */
+const PENDING_KEY = 'driver-ledger:pendingClear', UNDO_MS = 10000;
+let pendingMem = null, undoTimer = null;
+function readPending() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || 'null') || pendingMem; } catch (err) { return pendingMem; } }
+function dropPending() { pendingMem = null; try { localStorage.removeItem(PENDING_KEY); } catch (err) {} }
+function startUndo(until) {
+  const bar = $('#undoBar'); clearInterval(undoTimer);
+  const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left <= 0) { clearInterval(undoTimer); dropPending(); bar.classList.add('hidden'); bar.innerHTML = ''; toast('ลบข้อมูลถาวรแล้ว'); return; }
+    const n = $('#undoLeft'); if (n) n.textContent = left;
+    const pr = $('#undoProg'); if (pr) pr.style.transform = `scaleX(${Math.max(0, (until - Date.now()) / UNDO_MS)})`;
+  };
+  bar.innerHTML = `<div class="sheet-in mx-auto max-w-lg overflow-hidden rounded-2xl border border-neg/50 bg-panel2 shadow-2xl" role="status" aria-live="polite">
+    <div class="flex items-center gap-3 px-4 py-3">
+      <span class="w-10 h-10 shrink-0 grid place-items-center rounded-full bg-f5/20 text-neg num text-lg font-bold" id="undoLeft">${Math.ceil((until - Date.now()) / 1000)}</span>
+      <span class="flex-1 min-w-0 text-sm"><b class="block">ลบข้อมูลทั้งหมดแล้ว</b><span class="text-mute">จะลบถาวรเมื่อนับถอยหลังครบ</span></span>
+      <button data-act="undoClear" class="press shrink-0 h-11 px-4 rounded-xl bg-btn text-btnink text-sm font-bold">กู้คืนทันที</button>
+    </div>
+    <div class="h-1 bg-line/60"><div id="undoProg" class="h-full bg-f5 origin-left" style="transition:transform .25s linear"></div></div></div>`;
+  bar.classList.remove('hidden'); tick(); undoTimer = setInterval(tick, 250);
+}
+function undoClear() {
+  const p = readPending(); clearInterval(undoTimer);
+  const bar = $('#undoBar'); bar.classList.add('hidden'); bar.innerHTML = '';
+  if (!p || !p.entries) { dropPending(); return; }
+  db.entries = { ...p.entries, ...db.entries }; // รายการที่เพิ่งกรอกระหว่างนับถอยหลังยังอยู่
+  dropPending(); ui.draft = null; save(); render(true);
+  toast(`กู้คืน ${Object.keys(p.entries).length} รายการแล้ว`);
+}
+/* ป็อปอัปเลือกวันที่/เวลา/เวลาพัก: ลอยเป็นการ์ด เว้นระยะจากขอบล่าง (ไม่ชนขอบ/แถบเมนู) และเลื่อนในตัวได้ถ้าจอเตี้ย */
+const PICK_CLS = 'w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain bg-panel border border-line rounded-[28px] shadow-2xl mb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:mb-8 p-5 text-paper';
+
+/* อ่านสีจากธีมปัจจุบัน (ใช้กับกราฟ/เกจ) */
+const C = (n, a = 1) => `rgba(${getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim().split(/\s+/).join(',')},${a})`;
+
+const tile = (label, value, sub = '') => `
+  <div class="flex items-baseline py-2.5"><span class="min-w-0 text-[0.9375rem]">${label}</span><span class="leader min-w-[0.5rem]"></span>
+  <span class="num shrink-0 text-lg font-semibold">${value}</span>${sub ? `<span class="ml-1 shrink-0 text-xs text-mute">${sub}</span>` : ''}</div>`;
+
+/* ============================================================
+   ระบบการ์ด: ทุกส่วนของทุกหน้าเป็นการ์ดอิสระ มี id = card-<ชื่อ> และ data-card=<ชื่อ>
+   ลำดับการ์ดของแต่ละหน้าอยู่ใน CARD_ORDER (สลับลำดับ/ซ่อนการ์ดได้ที่นี่ที่เดียว)
+   ภายหลังจะเก็บลำดับที่ผู้ใช้จัดเองใน LocalStorage หรือแชร์การ์ดทีละใบ ก็อ้างอิงจาก id เหล่านี้ได้เลย
+   ============================================================ */
+const CARD_ORDER = {
+  dash:  ['dash-month', 'dash-net', 'dash-goal', 'dash-empty', 'dash-stats', 'dash-incentive', 'dash-daily', 'dash-sources', 'dash-weekly'],
+  rec:   ['rec-date', 'rec-income', 'rec-incentive', 'rec-fuel', 'rec-fixed', 'rec-expense', 'rec-road', 'rec-summary', 'rec-actions'],
+  hist:  ['hist-filter', 'hist-summary', 'hist-list'],
+  tools: ['tools-income', 'tools-incentive', 'tools-fuel', 'tools-fixed', 'tools-other', 'tools-road', 'tools-goal'],
+  set:   ['set-theme', 'set-fontsize', 'set-backup', 'set-install', 'set-future']
+};
+const CARD_CLS = 'rounded-3xl bg-panel border border-line p-4';
+/* สร้างการ์ด 1 ใบ: id, หัวข้อ (ไม่ใส่ก็ได้), เนื้อหา */
+function card(id, title, body, o = {}) {
+  /* โครงหัวการ์ด: [ไอคอน (เว้นไว้สำหรับอนาคต)] [ชื่อการ์ด] [ปุ่มลัด]
+     data-tier ใช้แบ่งฟีเจอร์ Free/Pro ในอนาคต (ตอนนี้ทุกการ์ดเป็น free) */
+  const head = title ? `
+    <header class="card-head flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+      <span class="card-icon shrink-0 empty:hidden" aria-hidden="true">${o.icon || ''}</span>
+      <h2 id="card-${id}-t" class="card-title flex-[1_1_auto] min-w-0 font-bold leading-snug">${title}${o.sub ? ` <span class="text-xs font-normal text-mute">${o.sub}</span>` : ''}</h2>
+      ${o.action ? `<div class="card-action shrink-0 ml-auto">${o.action}</div>` : ''}
+      ${o.collapsible ? `<button data-act="collapse" data-id="${id}" aria-expanded="${!isCollapsed(id)}" aria-controls="card-${id}-b" aria-label="พับ/กาง ${title}" class="press card-toggle shrink-0 w-9 h-9 grid place-items-center rounded-full bg-panel2 border border-line text-mute"><svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : ''}
+    </header>` : '';
+  if (o.collapsible) body = `<div id="card-${id}-b" class="card-body grid grid-cols-[minmax(0,1fr)] gap-3"${isCollapsed(id) ? ' hidden' : ''}>${body}</div>`;
+  return `<section id="card-${id}" data-card="${id}" data-tier="${o.tier || 'free'}" class="card card-${id} ${o.cls || CARD_CLS} grid grid-cols-[minmax(0,1fr)] gap-3 min-w-0"${title ? ` aria-labelledby="card-${id}-t"` : ''}>
+    ${head}
+    ${body}
+  </section>`;
+}
+/* สถานะพับ/กางของการ์ด (เก็บแยกจากข้อมูล ไม่กระทบการคำนวณ) */
+const UI_KEY = 'driver-ledger:ui';
+let uiPrefs = { collapsed: {} };
+try { const u = JSON.parse(localStorage.getItem(UI_KEY) || '{}'); if (u && typeof u.collapsed === 'object') uiPrefs.collapsed = u.collapsed; } catch (err) {}
+const isCollapsed = id => !!uiPrefs.collapsed[id];
+const saveUiPrefs = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(uiPrefs)); } catch (err) {} };
+/* ปุ่มลัดไปยังการ์ดในหน้าอื่น */
+const jump = (tab, id, label) => `<button data-act="goCard" data-tab="${tab}" data-target="${id}" class="press inline-flex items-center gap-1 rounded-full bg-panel2 border border-line px-3 py-1 text-xs font-semibold text-pos whitespace-nowrap">${label} <span aria-hidden="true">›</span></button>`;
+/* สวิตช์แสดง/ไม่แสดง */
+const switchRow = (key, label, desc = '') => {
+  const on = db.settings[key] !== false;
+  return `<button data-act="toggleShow" data-key="${key}" role="switch" aria-checked="${on}" class="press flex items-center gap-3 w-full text-left rounded-2xl bg-panel2 px-3 py-2 min-h-[3.25rem]">
+    <span class="flex-1 min-w-0"><span class="block font-medium">${label}</span>${desc ? `<span class="block text-xs text-mute">${desc}</span>` : ''}</span>
+    <span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span><span class="sr-only">${on ? 'แสดง' : 'ไม่แสดง'}</span></button>`;
+};
+/* ประกอบหน้าจากการ์ดตามลำดับใน CARD_ORDER (การ์ดที่คืนค่าว่างจะไม่แสดง) */
+const renderCards = (tab, cards) => CARD_ORDER[tab].map(id => cards[id] ? cards[id]() : '').join('');
+const pageHead = (title, desc) => `<div class="px-1"><h1 class="text-2xl font-bold">${title}</h1>${desc ? `<p class="text-sm text-mute mt-0.5">${desc}</p>` : ''}</div>`;
+
+/* ---------- หน้า Dashboard ---------- */
+function viewDashboard() {
+  const { y, m } = ui.month, d = monthData(y, m), T = d.T, s = db.settings;
+  const isCur = y === now0.getFullYear() && m === now0.getMonth();
+  const lit = Math.min(24, Math.floor(d.pct / (100 / 24) + (d.pct > 0 && d.pct < 100 / 24 ? 1 : 0)));
+  const segs = Array.from({ length: 24 }, (_, i) => {
+    const on = i < lit, col = C('f' + (5 - Math.floor(i * 5 / 24)));
+    return `<span class="seg h-6 flex-1 rounded-[3px]" style="background:${on ? col : C('line', .55)};${on ? `box-shadow:0 0 8px ${C('f3', .22)}` : ''}"></span>`;
+  }).join('');
+  const basisTxt = s.goalBasis === 'net' ? 'เหลือสุทธิ' : 'รายได้รวม';
+  const goalLine = d.goal <= 0 ? 'ตั้งเป้าหมายได้ที่ <button data-act="tab" data-tab="tools" class="text-hl font-semibold underline underline-offset-4">หน้าเครื่องมือ</button>'
+    : d.gap <= 0 ? 'ถึงเป้าแล้ว'
+    : d.remaining > 0 ? `ขาดอีก ${baht(d.gap)} — ต้องทำวันละ <b class="num text-paper">${baht(d.perDay)}</b> (เหลือ ${d.remaining} วัน)`
+    : `ขาดเป้า ${baht(d.gap)}`;
+  const weeklyGoal = goalFor('week'), has = d.rows.length > 0;
+
+  return renderCards('dash', {
+    // การ์ดเลือกเดือน
+    'dash-month': () => card('dash-month', '', `
+      <div class="flex items-center gap-3">
+        <button data-act="monthPrev" class="${CIRCLE_BTN}" aria-label="เดือนก่อนหน้า">‹</button>
+        <div class="flex-1 min-w-0 text-center">
+          <div class="text-xl font-bold num">${TH_MONTHS[m]} ${y}</div>
+          ${isCur ? '' : '<button data-act="monthNow" class="text-sm text-hl font-medium py-1">กลับไปเดือนนี้</button>'}
+        </div>
+        <button data-act="monthNext" class="${CIRCLE_BTN}" aria-label="เดือนถัดไป">›</button>
+      </div>`, { cls: 'rounded-3xl bg-panel border border-line p-2' }),
+    // การ์ดสถานะ: กำไรสุทธิ + รายได้/รายจ่าย
+    'dash-net': () => card('dash-net', '', `
+      <div class="flex flex-wrap items-center justify-between gap-x-2 text-sm text-mute"><span>เหลือสุทธิเดือนนี้</span><span>${d.work} วันทำงาน</span></div>
+      <div class="rounded-2xl bg-well border border-line px-4 py-3 text-right shadow-inner">
+        <span data-fit class="num glow block whitespace-nowrap text-[2.75rem] leading-none font-bold ${T.net < 0 ? 'text-neg' : 'text-hl'}">${baht(T.net)}</span>
+      </div>
+      <div class="grid grid-cols-2 gap-3 fs-grid">
+        <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">รายได้รวม</div><div class="num text-xl font-semibold text-inc">${baht(T.income)}</div></div>
+        <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">รวมจ่าย</div><div class="num text-xl font-semibold text-exp">${baht(T.expense)}</div></div>
+      </div>`, { cls: 'rounded-[28px] bg-panel border border-line p-4' }),
+    // การ์ดแถบเป้าหมาย
+    'dash-goal': () => card('dash-goal', 'เป้าหมายเดือนนี้', `
+      <div class="flex flex-wrap items-baseline justify-between gap-x-2 text-sm"><span class="text-mute">เป้า ${baht(d.goal)} <span class="text-xs">(นับจาก${basisTxt})</span></span><span class="num font-bold">${fmt(d.pct, 1)}%</span></div>
+      <div class="flex gap-[3px]" role="progressbar" aria-valuenow="${Math.round(d.pct)}" aria-valuemin="0" aria-valuemax="100">${segs}</div>
+      <p class="text-sm text-mute">${goalLine}</p>`),
+    // การ์ดว่าง (ยังไม่มีรายการ)
+    'dash-empty': () => has ? '' : card('dash-empty', '', `
+      <p class="text-mute">ยังไม่มีรายการในเดือนนี้</p>
+      <div><button data-act="tab" data-tab="rec" class="press h-14 px-8 rounded-2xl bg-btn text-btnink font-bold text-lg">บันทึกรายการแรก</button></div>`,
+      { cls: 'rounded-3xl border border-dashed border-line p-6 text-center' }),
+    // การ์ดตัวเลขย่อย/ต้นทุน
+    'dash-stats': () => !has ? '' : card('dash-stats', 'สรุปเดือนนี้', `
+      <div class="-my-1 divide-y divide-line/60">
+        ${tile('กิโลเมตรรวม', fmt(T.km, 1), 'กม.')}
+        ${tile('รายได้ต่อกิโล', baht(d.perKm), '/กม.')}
+        ${tile('เชื้อเพลิงต่อกิโล', baht(d.fuelPerKm), '/กม.')}
+        ${tile('เชื้อเพลิงต่อรายได้', fmt(d.fuelPct, 1) + '%')}
+        ${tile('ชั่วโมงวิ่งรถ', fmt(T.hours, 1), 'ชม.')}
+        ${tile('รายได้ต่อชั่วโมง', baht(d.perHour), '/ชม.')}
+        ${tile('ได้ต่อวันทำงาน', baht(d.perWork), '/วัน')}
+        ${tile('เน็ตต่อวันทำงาน', baht(d.netPerWork), '/วัน')}
+      </div>`),
+    // การ์ดอินเซนทีฟ & ยอดหักสะสม (เดือนนี้ + สะสมทั้งปี เพื่อดูภาพรวม/วางแผนขอคืนภาษี)
+    'dash-incentive': () => {
+      const Y = yearIncentive(y);
+      if (!has && Y.gross <= 0) return '';
+      const apps = INC_APPS.filter(a => (T.incApp[a] && T.incApp[a].gross > 0));
+      const row = (l, v, cls = '') => `<div class="flex items-baseline py-2"><span class="min-w-0">${l}</span><span class="leader min-w-[0.5rem]"></span><span class="num shrink-0 font-semibold ${cls}">${v}</span></div>`;
+      return card('dash-incentive', 'อินเซนทีฟ & ยอดหัก ณ ที่จ่ายสะสม', `
+        <div class="grid grid-cols-2 gap-3 fs-grid">
+          <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">อินเซนทีฟสุทธิ (เดือนนี้)</div><div class="num text-xl font-semibold text-pos">${baht(T.inNet)}</div></div>
+          <div class="rounded-2xl bg-panel2 px-4 py-3"><div class="text-xs text-mute">ยอดที่ถูกหัก (เดือนนี้)</div><div class="num text-xl font-semibold text-exp">${baht(T.inDed)}</div></div>
+        </div>
+        ${apps.length ? `<div class="-my-1 divide-y divide-line/60 text-[0.9375rem]">${apps.map(a => { const o = T.incApp[a]; return `<div class="flex flex-wrap items-baseline justify-between gap-x-3 py-2"><span class="font-medium">${FIELD_LABEL[a]} <span class="text-xs text-mute">หัก ${fmt(rateOf(a), 2)}%</span></span><span class="text-sm text-mute">ก่อนหัก <b class="num text-paper">${baht(o.gross)}</b> · หัก <b class="num text-exp">${baht(o.ded)}</b> · สุทธิ <b class="num text-pos">${baht(o.net)}</b></span></div>`; }).join('')}</div>` : '<p class="text-sm text-mute">เดือนนี้ยังไม่มีอินเซนทีฟ</p>'}
+        <div class="rounded-2xl bg-well border border-line px-4 py-1 divide-y divide-line/60 text-[0.9375rem]">
+          <div class="pt-2 text-xs text-mute">สะสมทั้งปี ${y} (ทุกแอป)</div>
+          ${row('ยอดก่อนหักสะสม', baht(Y.gross))}
+          ${row('ยอดที่ถูกหักสะสม', baht(Y.ded), 'text-exp')}
+          ${row('อินเซนทีฟสุทธิสะสม', baht(Y.net), 'text-pos')}
+        </div>
+        <p class="text-xs text-mute">ยอดหักรวม หัก ณ ที่จ่าย, VAT และค่าคอมมิชชัน ตาม % ที่ตั้งไว้ในหน้าเครื่องมือ ใช้ดูภาพรวมและวางแผนขอคืนภาษี</p>`,
+        { action: jump('tools', 'tools-incentive', 'ปรับเรท') });
+    },
+    // การ์ดกราฟ
+    'dash-daily': () => !has ? '' : card('dash-daily', 'รายได้-รายจ่ายรายวัน', `<div class="h-[14rem]"><canvas id="chDaily" aria-label="กราฟรายได้และรายจ่ายรายวัน"></canvas></div>`),
+    'dash-sources': () => !has ? '' : card('dash-sources', 'รายได้แยกตามแหล่ง', `<div class="h-[14rem]"><canvas id="chSrc" aria-label="กราฟแหล่งรายได้"></canvas></div>`),
+    // การ์ดสรุปรายสัปดาห์
+    'dash-weekly': () => !has ? '' : card('dash-weekly', 'รายสัปดาห์', `
+      <div class="grid gap-2">
+      ${d.weeks.map(w => {
+        const v = s.goalBasis === 'net' ? w.net : w.income, p = weeklyGoal > 0 ? Math.min(100, v / weeklyGoal * 100) : 0;
+        const a = parseISO(w.from), b = parseISO(w.to);
+        return `<div class="rounded-2xl bg-panel2 px-4 py-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="font-semibold">สัปดาห์ที่ ${w.week} <span class="text-xs font-normal text-mute">${a.getDate()}–${b.getDate()} ${TH_MON_S[b.getMonth()]}</span></span>
+          <span class="num font-semibold ${w.net < 0 ? 'text-neg' : 'text-pos'}">${baht(w.net)}</span></div>
+          <div class="mt-2 h-2 rounded-full bg-panel overflow-hidden"><div class="h-full rounded-full ${p >= 100 ? 'bg-f1' : 'bg-f2'}" style="width:${p}%"></div></div>
+          <div class="mt-1 flex flex-wrap justify-between gap-x-2 text-xs text-mute"><span>ได้ ${baht(w.income)} · จ่าย ${baht(w.expense)}</span><span>${fmt(weeklyGoal > 0 ? v / weeklyGoal * 100 : 0, 0)}% ของเป้า</span></div>
+        </div>`;
+      }).join('')}
+      </div>`, { sub: `(เป้าสัปดาห์ละ ${baht(weeklyGoal)})` })
+  });
+}
+
+function drawCharts() {
+  charts.forEach(c => c.destroy()); charts = [];
+  if (typeof Chart === 'undefined' || ui.tab !== 'dash') return;
+  const cd = $('#chDaily'), cs = $('#chSrc');
+  if (!cd || !cs) return;
+  const d = monthData(ui.month.y, ui.month.m);
+  Chart.defaults.color = C('mute');
+  Chart.defaults.font.family = '"LINE Seed Sans TH", system-ui, sans-serif';
+  Chart.defaults.font.size = Math.round(12 * FS_SCALE[fontSizePref]);
+  Chart.defaults.borderColor = C('line', .7);
+  const labels = Array.from({ length: d.dim }, (_, i) => i + 1);
+  const byDay = new Map(d.rows.map(r => [parseISO(r.e.date).getDate(), r.c]));
+  const get = (k) => labels.map(x => byDay.get(x) ? byDay.get(x)[k] : 0);
+  const tipFmt = c => ` ${c.dataset.label}: ${baht(c.parsed.y ?? c.parsed)}`;
+  charts.push(new Chart(cd, {
+    data: { labels, datasets: [
+      { type: 'bar', label: 'รายได้', data: get('income'), backgroundColor: C('f2'), borderRadius: 3, order: 2 },
+      { type: 'bar', label: 'รายจ่าย', data: get('expense'), backgroundColor: C('f4'), borderRadius: 3, order: 2 },
+      { type: 'line', label: 'เหลือสุทธิ', data: get('net'), borderColor: C('pos'), backgroundColor: C('pos'), pointRadius: 2, borderWidth: 2, tension: .25, order: 1 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { title: i => `วันที่ ${i[0].label}`, label: tipFmt } } },
+      scales: { x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } }, y: { ticks: { callback: v => fmt(v, 0) } } } }
+  }));
+  const T = d.T;
+  const src = [['Grab', T.grab, C('f1')], ['อินเซนทีฟสุทธิ', T.inNet, C('f2')], ['Bolt', T.bolt, C('f3')], ['แอพอื่นๆ', T.otherApps, C('f4')], ['งานนอก/ทิป/อื่นๆ', T.extra, C('f5')]].filter(x => x[1] > 0);
+  if (src.length) charts.push(new Chart(cs, {
+    type: 'doughnut',
+    data: { labels: src.map(x => x[0]), datasets: [{ data: src.map(x => x[1]), backgroundColor: src.map(x => x[2]), borderColor: C('panel'), borderWidth: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: fontSizePref === 'normal' || innerWidth >= 480 ? 'right' : 'bottom', labels: { boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { label: c => ` ${c.label}: ${baht(c.parsed)}` } } } }
+  }));
+}
+
+/* ---------- หน้าบันทึกรายการ ---------- */
+function ensureDraft() {
+  if (ui.draft && ui.draftDate === ui.recDate) return;
+  const ex = db.entries[ui.recDate];
+  ui.draft = ex ? { ...ex } : { date: ui.recDate, ...Object.fromEntries(FIELDS.map(k => [k, 0])) };
+  syncFixed(); deriveRoad(ui.draft);
+  ui.draftDate = ui.recDate; ui.dirty = false;
+  applyHidden(ui.draft);
+}
+/* ---------- สถิติบนท้องถนน: คำนวณค่าจากช่องกรอก ---------- */
+const BREAKS = [0, 15, 30, 45, 60, 75, 90, 105, 120];
+const toMin = t => { const m = /^(\d{2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+/* ชั่วโมงสุทธิจากเวลาเริ่ม-จบ (ข้ามเที่ยงคืนได้) หักเวลาพัก ไม่ติดลบ */
+function shiftHours(tStart, tEnd, brk) {
+  const a = toMin(tStart), b = toMin(tEnd); if (a === null || b === null) return 0;
+  let span = b - a; if (span < 0) span += 1440;
+  return Math.max(0, span - Math.min(120, Math.max(0, brk || 0))) / 60;
+}
+const odoKm = (a, b) => a > 0 && b > a ? r2(b - a) : 0;
+/* โหมดการกรอกของวันนั้น: วันที่บันทึกแล้วใช้โหมดของวันนั้น (ข้อมูลเก่าที่มีตัวเลขอยู่แล้ว = กรอกตรง) · วันใหม่ใช้โหมดจากหน้าเครื่องมือ */
+function dayMode(d, kind) {
+  const ex = db.entries[d.date], s = db.settings;
+  if (kind === 'h') return ex ? (ex.hMode || (ex.tStart || (ex.shifts && ex.shifts.some(x => x.tStart)) ? 'calc' : ex.hours > 0 ? 'direct' : s.hoursMode)) : s.hoursMode;
+  return ex ? (ex.kmMode || (ex.odoEnd > 0 ? 'calc' : ex.km > 0 ? 'direct' : s.kmMode)) : s.kmMode;
+}
+/* อัปเดตค่าที่คำนวณได้ของร่าง: ชั่วโมงสุทธิ, กม., เรตค่าเสื่อม (วันใหม่ใช้เรตปัจจุบัน / วันที่บันทึกแล้วใช้เรตเดิม) */
+function deriveRoad(d) {
+  if (!d) return d;
+  const ex = db.entries[d.date], s = db.settings;
+  d.hMode = dayMode(d, 'h'); d.kmMode = dayMode(d, 'k');
+  /* กะทำงาน: วันใหม่ใช้จำนวนกะจากหน้าเครื่องมือ · วันที่บันทึกแล้วไม่น้อยกว่าจำนวนกะของวันนั้น */
+  if (!Array.isArray(d.shifts)) d.shifts = d.tStart || d.tEnd ? [{ tStart: d.tStart || '', tEnd: d.tEnd || '', brk: d.brk || 0, hours: d.hours || 0 }] : [{ tStart: '', tEnd: '', brk: 0, hours: d.hours || 0 }];
+  while (d.shifts.length < 3) d.shifts.push({ tStart: '', tEnd: '', brk: 0, hours: 0 });
+  d.shiftN = Math.min(3, Math.max(ex && ex.shiftN || 1, Number(s.shifts) || 1, ...d.shifts.map((x, i) => x.hours > 0 || x.tStart || x.tEnd ? i + 1 : 1)));
+  const used = d.shifts.slice(0, d.shiftN);
+  if (d.hMode === 'calc') used.forEach(x => { x.hours = shiftHours(x.tStart, x.tEnd, x.brk); });
+  if (d.hMode === 'calc' || d._hEdit) d.hours = r2(used.reduce((a, x) => a + (x.hours || 0), 0)); // รวมชั่วโมงสุทธิทุกกะ
+  delete d.tStart; delete d.tEnd;
+  if (d.kmMode === 'calc') {
+    if (!ex && !d._odoTouched && !(d.odoStart > 0)) d.odoStart = lastOdo(d.date); // วันใหม่: เลขไมล์เริ่มต้น = เลขไมล์สิ้นสุดล่าสุด
+    d.km = odoKm(d.odoStart, d.odoEnd);
+  }
+  d.deprRate = ex ? (ex.deprRate || 0) : (s.oth_depr ? num(s.deprRate) : 0);
+  if (!inForm('hours', d.date)) d.shifts = d.shifts.map(() => ({ tStart: '', tEnd: '', brk: 0, hours: 0 }));
+  return d;
+}
+/* เลขไมล์สิ้นสุดล่าสุดที่บันทึกไว้ก่อนวันนั้น (ไม่มีก่อนหน้า → ใช้ล่าสุดทั้งหมด) */
+function lastOdo(date) {
+  const list = Object.values(db.entries).filter(e => e.odoEnd > 0).sort((a, b) => a.date < b.date ? 1 : -1);
+  const prev = list.find(e => e.date < date) || list[0];
+  return prev ? prev.odoEnd : 0;
+}
+const hm = h => { const t = Math.round((h || 0) * 60); return `${Math.floor(t / 60)} ชม. ${t % 60} นาที`; };
+
+/* วันที่ยังไม่บันทึก: ดึงรายจ่ายคงที่จากหน้าเครื่องมือมาหักอัตโนมัติ (คำนวณใหม่ทุกครั้งที่เปิดหน้า) · วันที่บันทึกแล้วใช้ยอดที่ล็อกไว้ */
+function syncFixed() {
+  if (!ui.draft || db.entries[ui.recDate]) return;
+  ui.draft.fixed = fixedFor(ui.recDate); ui.draft.loan = r2(fixedSum(ui.draft.fixed));
+}
+/* ช่องที่อยู่ในฟอร์มวันนี้ = ช่องที่เปิดไว้ + ช่องที่วันนั้นมีข้อมูลบันทึกไว้แล้ว (แสดงไว้ ไม่ให้ข้อมูลย้อนหลังหายหรือถูกคิดแบบมองไม่เห็น)
+   ช่องที่ไม่อยู่ในฟอร์ม → คิดเป็น 0 เสมอ (ไม่ดึงค่าที่พิมพ์ค้างไว้มาคิด) */
+const savedHas = (k, date) => { const ex = db.entries[date]; return !!ex && ex[k] > 0; };
+const inForm = (k, date = ui.recDate) => isShown(k) || savedHas(k, date);
+function applyHidden(d) {
+  if (!d) return d;
+  Object.keys(SHOW_KEY).forEach(k => { if (!inForm(k, d.date)) d[k] = 0; });
+  return d;
+}
+/* ป้ายเล็กสำหรับช่องที่ปิดอยู่แต่แสดงเพราะมีข้อมูลเดิม */
+const keptHint = k => !isShown(k) ? 'ปิดอยู่ · มีข้อมูลเดิม' : '';
+const field = (k, label, hint = '', hintId = '') => `
+  <label class="block">
+    <span class="flex flex-wrap items-baseline justify-between gap-x-2"><span class="text-[0.9375rem] font-medium">${label}</span><span class="text-xs text-mute" ${hintId ? `id="${hintId}"` : ''}>${hint}</span></span>
+    <input data-k="${k}" inputmode="decimal" autocomplete="off" enterkeyhint="next" placeholder="0" value="${ui.draft[k] ? ui.draft[k] : ''}"
+      class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40">
+  </label>`;
+
+function viewRecord() {
+  ensureDraft(); syncFixed();
+  const s = db.settings, dt = parseISO(ui.recDate), exists = !!db.entries[ui.recDate];
+  return renderCards('rec', {
+    // การ์ดวันที่
+    'rec-date': () => card('rec-date', '', `
+      <div class="flex items-center gap-2">
+        <button data-act="dayPrev" class="${CIRCLE_BTN}" aria-label="วันก่อนหน้า">‹</button>
+        <input id="recDate" type="date" value="${ui.recDate}" class="flex-1 min-w-0 h-12 rounded-2xl bg-panel2 border border-line px-2 text-center text-[min(1.125rem,4.6vw)] font-semibold num text-paper">
+        <button data-act="dayNext" class="${CIRCLE_BTN}" aria-label="วันถัดไป">›</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 text-sm text-mute">
+        <span>${TH_DAYS[dt.getDay()]} · สัปดาห์ที่ ${isoWeek(dt).week}</span>
+        ${exists ? '<span class="rounded-full bg-f3/20 text-hl px-3 py-0.5 text-xs font-semibold">มีบันทึกแล้ว กำลังแก้ไข</span>' : ''}
+      </div>`),
+    // การ์ดรายได้ (ช่องที่แสดงตั้งได้จากการ์ด "รายได้สุทธิ" หน้าเครื่องมือ)
+    'rec-income': () => {
+      const shown = INCOME_FIELDS.filter(k => inForm(k));
+      return card('rec-income', 'รายได้สุทธิ', `
+      <div class="grid grid-cols-2 gap-3 fs-grid">
+        ${shown.map(k => field(k, FIELD_LABEL[k], keptHint(k))).join('')}
+      </div>`, { action: jump('tools', 'tools-income', 'เลือกช่อง') });
+    },
+    // การ์ดอินเซนทีฟ: ยอดก่อนหัก → หัก (เรทจากหน้าเครื่องมือ) → สุทธิ
+    'rec-incentive': () => {
+      const apps = INC_APPS.filter(a => inForm(inKey(a)));
+      return card('rec-incentive', 'อินเซนทีฟ', `
+      <div class="grid grid-cols-2 gap-3 fs-grid">
+        ${apps.map(a => field(inKey(a), `${FIELD_LABEL[a]} <span class="text-xs font-normal text-mute">ก่อนหัก</span>`, keptHint(inKey(a)) || `หัก ${fmt(dayRate(ui.draft, a), 2)}%`)).join('')}
+      </div>
+      <div class="rounded-2xl bg-panel2 px-4 py-1 divide-y divide-line/60 text-[0.9375rem]">
+        ${apps.map(a => `<div class="flex flex-wrap items-baseline justify-between gap-x-3 py-2"><span class="font-medium">${FIELD_LABEL[a]}</span><span class="text-sm text-mute">หัก <b id="iDed-${a}" class="num text-exp">฿0</b> · สุทธิ <b id="iNet-${a}" class="num text-pos">฿0</b></span></div>`).join('')}
+        <div class="flex items-baseline py-2"><span class="min-w-0">ยอดก่อนหัก</span><span class="leader min-w-[0.5rem]"></span><span id="iGross" class="num shrink-0 font-semibold">฿0</span></div>
+        <div class="flex items-baseline py-2"><span class="min-w-0">ยอดที่ถูกหัก</span><span class="leader min-w-[0.5rem]"></span><span id="iDed" class="num shrink-0 font-semibold text-exp">฿0</span></div>
+        <div class="flex items-baseline py-2"><span class="min-w-0 font-bold">ยอดสุทธิที่เข้าจริง</span><span class="leader min-w-[0.5rem]"></span><span id="iNet" class="num shrink-0 font-bold text-pos">฿0</span></div>
+      </div>`, { action: jump('tools', 'tools-incentive', 'ปรับเรท') });
+    },
+    // การ์ดเชื้อเพลิง: 2 ช่อง (บาท) ตามโหมดที่เลือกในหน้าเครื่องมือ (วันที่บันทึกแล้วใช้โหมดของวันนั้น)
+    'rec-fuel': () => {
+      const mode = fuelMode(ui.draft.fuelType || s.fuelType);
+      return card('rec-fuel', 'เชื้อเพลิง', `
+      <div class="flex flex-wrap items-center gap-2 text-sm"><span class="text-mute">โหมด</span><span class="rounded-full bg-f3/20 text-hl px-3 py-0.5 font-semibold">${esc(mode.label)}</span>${keptHint('fuel1') ? `<span class="text-xs text-mute">${keptHint('fuel1')}</span>` : ''}</div>
+      <div class="grid grid-cols-2 gap-3 fs-grid">
+        ${field('fuel1', esc(mode.slots[0]), 'บาท')}
+        ${field('fuel2', esc(mode.slots[1]), 'บาท')}
+      </div>`, { action: jump('tools', 'tools-fuel', 'แก้โหมด') });
+    },
+    // การ์ดรายจ่ายคงที่: หักอัตโนมัติจากหน้าเครื่องมือ (วันใหม่) / ยอดที่ล็อกไว้ (วันที่บันทึกแล้ว)
+    'rec-fixed': () => {
+      const d = ui.draft, f = d.fixed, rows = f ? Object.entries(f) : (d.loan > 0 ? [['_legacy', d.loan]] : []);
+      return card('rec-fixed', 'รายจ่ายคงที่', `
+      <p class="text-sm text-mute">${exists ? 'ยอดของวันนี้ล็อกไว้ตอนบันทึก แก้ค่าในหน้าเครื่องมือภายหลังจะไม่เปลี่ยนยอดนี้' : 'หักอัตโนมัติจากรายการที่เปิดอยู่ในหน้าเครื่องมือ (เฉลี่ยต่อวัน)'}</p>
+      <div class="rounded-2xl bg-panel2 px-4 py-1 divide-y divide-line/60 text-[0.9375rem]">
+        ${rows.length ? rows.map(([k, v]) => `<div class="flex items-baseline py-2"><span class="min-w-0">${k === '_legacy' ? 'ค่าผ่อนรถ <span class="text-xs text-mute">(ข้อมูลเดิม)</span>' : esc(fixedLabel(k))}</span><span class="leader min-w-[0.5rem]"></span><span class="num shrink-0 font-semibold text-exp">${baht(v)}</span></div>`).join('')
+          : '<div class="py-2 text-mute text-sm">ไม่มีรายจ่ายคงที่ที่เปิดอยู่</div>'}
+        <div class="flex items-baseline py-2"><span class="min-w-0 font-bold">รวมรายจ่ายคงที่วันนี้</span><span class="leader min-w-[0.5rem]"></span><span id="fixedTotal" class="num shrink-0 font-bold text-exp">${baht(d.loan || 0)}</span></div>
+      </div>`, { action: jump('tools', 'tools-fixed', 'ตั้งค่ารายจ่าย') });
+    },
+    // การ์ดรายจ่ายอื่นๆ (เชื้อเพลิงและรายจ่ายคงที่แยกการ์ด ไม่นับซ้ำ)
+    'rec-expense': () => {
+      const items = OTHER_DEFS.filter(d => inForm(d.k)), legacy = inForm('otherExp'), deprOn = ui.draft.deprRate > 0;
+      return card('rec-expense', 'รายจ่ายอื่นๆ', `
+      ${items.length || legacy ? `<div class="grid grid-cols-2 gap-3 fs-grid">
+        ${items.map(d => field(d.k, d.label, keptHint(d.k) || 'บาท')).join('')}
+        ${legacy ? field('otherExp', 'ค่าใช้จ่ายอื่นๆ <span class="text-xs font-normal text-mute">(ข้อมูลเดิม)</span>', 'บาท') : ''}
+      </div>` : ''}
+      ${deprOn ? `<div class="flex flex-wrap items-baseline gap-x-2 rounded-2xl bg-panel2 px-4 py-3"><span class="min-w-0 font-medium">ค่าเสื่อมรถ</span><span class="text-xs text-mute">${fmt(ui.draft.deprRate, 2)} บาท/กม. × <span id="deprKm" class="num">${fmt(ui.draft.km, 1)}</span> กม.</span><span id="deprAmt" class="num ml-auto font-bold text-exp">${baht(calc(ui.draft).depr)}</span></div>` : ''}
+      ${!items.length && !legacy && !deprOn ? '<p class="text-sm text-mute">ยังไม่ได้เปิดรายการใด เปิดได้ที่หน้าเครื่องมือ</p>' : ''}`,
+      { action: jump('tools', 'tools-other', 'ตั้งค่ารายการ'), sub: '<span class="block mt-0.5">เฉพาะรายจ่ายเกี่ยวกับรถและการวิ่งงานเท่านั้น (ไม่รวมค่าใช้จ่ายส่วนตัว)</span>' });
+    },
+    // การ์ดสถิติบนท้องถนน: ชั่วโมงทำงาน / ระยะทาง / จำนวนเที่ยว ตามรูปแบบที่เลือกในหน้าเครื่องมือ
+    'rec-road': () => {
+      const d = ui.draft, showH = inForm('hours'), showK = inForm('km'), showT = inForm('trips');
+      if (!showH && !showK && !showT) return '';
+      const sec = (title, body) => `<div class="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-panel2 p-3"><div class="font-semibold">${title}</div>${body}</div>`;
+      const shiftBox = (x, i) => {
+        const t = Math.round((x.hours || 0) * 60), H = Math.floor(t / 60), M = t % 60;
+        const head = d.shiftN > 1 ? `<div class="flex items-baseline gap-2 text-sm"><span class="font-semibold">กะที่ ${i + 1}</span><span class="ml-auto text-mute">สุทธิ <b id="rShift${i}" class="num text-paper">${hm(x.hours)}</b></span></div>` : '';
+        if (d.hMode === 'calc') return `<div class="grid grid-cols-[minmax(0,1fr)] gap-1.5 ${d.shiftN > 1 ? 'rounded-xl border border-line/70 p-2.5' : ''}">${head}
+          <div class="road-trio fs-grid grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${timeBtn(i, 'tStart', 'เวลาเริ่ม', x.tStart)}${timeBtn(i, 'tEnd', 'เวลาจบ', x.tEnd)}
+            <div class="min-w-0 col-span-2 sm:col-span-1"><span class="block text-sm text-mute">เวลาพัก</span>
+              <button type="button" data-act="pickBreak" data-sh="${i}" aria-label="เวลาพัก กะที่ ${i + 1}: ${x.brk || 0} นาที" class="press mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-3 flex items-center gap-1.5 text-left">
+                <span class="flex-1 min-w-0 truncate num text-xl font-semibold text-paper">${x.brk || 0} นาที</span>
+                <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-mute" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+          </div></div>`;
+        return `<div class="grid grid-cols-[minmax(0,1fr)] gap-1.5 ${d.shiftN > 1 ? 'rounded-xl border border-line/70 p-2.5' : ''}">${head}
+          <div class="grid grid-cols-2 gap-2">${shIn(i, 'H', 'ชั่วโมง', H)}${shIn(i, 'M', 'นาที (0–59)', M)}</div></div>`;
+      };
+      const numIn = (k, label, val) => `<label class="block min-w-0"><span class="block text-sm text-mute">${label}</span>
+        <input data-k="${k}" inputmode="decimal" autocomplete="off" placeholder="0" value="${val ? val : ''}" aria-label="${label}"
+          class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40"></label>`;
+      const shIn = (i, f, label, val) => `<label class="block min-w-0"><span class="block text-sm text-mute">${label}</span>
+        <input data-sh="${i}" data-f="${f}" inputmode="numeric" autocomplete="off" placeholder="0" value="${val ? val : ''}" aria-label="${label} กะที่ ${i + 1}"
+          class="mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-4 text-right num text-2xl font-semibold text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40"></label>`;
+      const timeBtn = (i, f, label, v) => `<div class="min-w-0"><span class="block text-sm text-mute">${label}</span>
+        <button type="button" data-act="pickTime" data-sh="${i}" data-f="${f}" aria-label="${label} กะที่ ${i + 1}: ${v || 'ยังไม่เลือก'}" class="press mt-1 w-full h-14 rounded-2xl bg-panel border border-line px-3 flex items-center gap-1.5 text-left">
+          <span class="flex-1 min-w-0 truncate num text-xl font-semibold ${v ? 'text-paper' : 'text-mute'}">${v || '--:--'}</span>
+          <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-mute" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div>`;
+      const hours = d.shifts.slice(0, d.shiftN).map(shiftBox).join('');
+      const km = d.kmMode === 'calc'
+        ? `<div class="grid grid-cols-2 gap-2 fs-grid">${numIn('odoStart', 'เลขไมล์เริ่มต้น', d.odoStart)}${numIn('odoEnd', 'เลขไมล์สิ้นสุด', d.odoEnd)}</div>${!db.entries[d.date] && d.odoStart > 0 && !d._odoTouched ? '<p class="text-xs text-mute">เลขไมล์เริ่มต้นดึงจากเลขไมล์สิ้นสุดล่าสุด แก้ได้</p>' : ''}`
+        : numIn('km', 'ระยะทาง (กม.)', d.km);
+      const stepBtn = (v, primary) => `<button data-act="tripStep" data-v="${v}" aria-label="${v > 0 ? 'เพิ่ม' : 'ลด'}จำนวนเที่ยว ${Math.abs(v)}" class="press h-14 min-w-0 rounded-2xl ${primary ? 'bg-btn text-btnink' : 'bg-panel border border-line'} text-xl font-bold">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`;
+      const trips = s.tripsMode === 'counter'
+        ? `<output id="tripsOut" class="block text-center num text-4xl font-bold" aria-live="polite">${fmt(d.trips || 0, 0)}</output>
+           <div class="grid grid-cols-4 gap-2">${stepBtn(-2)}${stepBtn(-1)}${stepBtn(1, true)}${stepBtn(2, true)}</div>`
+        : numIn('trips', 'จำนวนเที่ยว', d.trips);
+      return card('rec-road', 'สถิติบนท้องถนน', `
+      ${showH ? sec(`<span class="flex flex-wrap items-center gap-2"><span>ชั่วโมงทำงาน${d.shiftN > 1 ? ` <span class="text-xs font-normal text-mute">${d.shiftN} กะ</span>` : ''}</span><span class="ml-auto">${jump('tools', 'tools-road', 'ตั้งค่า/เพิ่มกะ')}</span></span>`, hours + `<p class="text-sm text-mute">ชั่วโมงทำงานสุทธิ${d.shiftN > 1 ? 'รวมทุกกะ' : ''} <b id="rHours" class="num text-paper">${hm(d.hours)}</b></p>`) : ''}
+      ${showK ? sec('ระยะทาง / เลขไมล์', km + `<p class="text-sm text-mute">ระยะทาง <b id="rKm" class="num text-paper">${fmt(d.km || 0, 1)} กม.</b>${d.deprRate > 0 ? ` · ค่าเสื่อมรถ <b id="rDepr" class="num text-exp">${baht(calc(d).depr)}</b>` : ''}</p>`) : ''}
+      ${showT ? sec('จำนวนเที่ยว', trips) : ''}`,
+      { action: jump('tools', 'tools-road', 'ตั้งค่ารูปแบบ'), sub: '<span class="block mt-0.5">ตัวเลขบนท้องถนนคือหัวใจของการวางแผนวิ่งงาน ช่วยคุมค่าเสื่อมรถและวัดรายได้เฉลี่ยต่อชั่วโมง</span>' });
+    },
+    // การ์ดสรุปยอดของวัน
+    'rec-summary': () => card('rec-summary', 'สรุปวันนี้', `
+      <div id="sumBody" class="grid grid-cols-[minmax(0,1fr)] gap-3">${sumHtml(ui.draft)}</div>
+      ${INCOME_FIELDS.concat(IN_FIELDS, 'fuel1').some(k => !isShown(k) && savedHas(k, ui.recDate)) ? '<p class="rounded-2xl bg-f3/15 px-3 py-2 text-xs text-mute">บางช่องปิดอยู่ในหน้าเครื่องมือ แต่แสดงไว้เพราะวันนี้มีข้อมูลเดิม ถ้าลบตัวเลขเป็น 0 แล้วบันทึก ช่องนั้นจะซ่อนไป</p>' : ''}`),
+    // การ์ดปุ่มดำเนินการ
+    'rec-actions': () => card('rec-actions', '', `
+      <button data-act="save" class="press w-full h-14 rounded-2xl bg-btn text-btnink text-lg font-bold">${exists ? 'อัปเดตรายการ' : 'บันทึกรายการ'}</button>
+      ${exists ? `<button data-act="delCurrent" class="press w-full h-14 rounded-2xl border border-neg/50 text-neg font-semibold">ลบรายการวันนี้</button>` : ''}`)
+  });
+}
+/* การ์ดสรุปวันนี้: บล็อกรายได้ (บน) และบล็อกรายจ่าย (ล่าง) แจงเฉพาะรายการที่มีตัวเลขของวันนั้น */
+function sumHtml(d) {
+  const c = calc(d), row = (l, v) => `<div class="flex items-baseline py-1.5 text-[0.9375rem]"><span class="min-w-0">${l}</span><span class="leader min-w-[0.5rem]"></span><span class="num shrink-0 font-semibold">${baht(v)}</span></div>`;
+  const inc = [
+    ...APP_FIELDS.filter(k => d[k] > 0).map(k => [FIELD_LABEL[k], d[k]]),
+    ...c.inc.filter(x => x.gross > 0).map(x => [`อินเซนทีฟ ${FIELD_LABEL[x.app]} <span class="text-xs text-mute">(สุทธิ)</span>`, x.net]),
+    ...EXTRA_FIELDS.filter(k => d[k] > 0).map(k => [FIELD_LABEL[k], d[k]])
+  ];
+  const mode = fuelMode(d.fuelType || db.settings.fuelType), fx = d.fixed ? Object.entries(d.fixed) : (d.loan > 0 ? [['_legacy', d.loan]] : []);
+  const exp = [
+    ...[['fuel1', 0], ['fuel2', 1]].filter(([k]) => d[k] > 0).map(([k, i]) => [`${esc(mode.slots[i])} <span class="text-xs text-mute">(เชื้อเพลิง)</span>`, d[k]]),
+    ...fx.filter(([, v]) => v > 0).map(([k, v]) => [k === '_legacy' ? 'ค่าผ่อนรถ <span class="text-xs text-mute">(ข้อมูลเดิม)</span>' : esc(fixedLabel(k)), v]),
+    ...OTHER_DEFS.filter(o => d[o.k] > 0).map(o => [o.label, d[o.k]]),
+    ...(d.otherExp > 0 ? [['ค่าใช้จ่ายอื่นๆ <span class="text-xs text-mute">(ข้อมูลเดิม)</span>', d.otherExp]] : []),
+    ...(c.depr > 0 ? [['ค่าเสื่อมรถ', c.depr]] : [])
+  ];
+  const block = (title, rows, total, totalLbl, tone) => `<section class="rounded-2xl border px-4 py-3 ${tone.box}" aria-label="${title}">
+    <div class="flex items-center gap-2 font-bold ${tone.text}"><span class="w-2.5 h-2.5 rounded-full ${tone.dot}" aria-hidden="true"></span>${title}</div>
+    <div class="mt-1 divide-y divide-line/50">${rows.length ? rows.map(([l, v]) => row(l, v)).join('') : '<div class="py-1.5 text-sm text-mute">ยังไม่มีรายการ</div>'}</div>
+    <div class="mt-1 flex items-baseline border-t-2 ${tone.line} pt-2"><span class="min-w-0 font-bold">${totalLbl}</span><span class="leader min-w-[0.5rem]"></span><span class="num shrink-0 text-lg font-bold ${tone.text}">${baht(total)}</span></div></section>`;
+  return block('รายได้', inc, c.income, 'รวมรายได้', { box: 'bg-f2/10 border-f2/40', text: 'text-inc', dot: 'bg-f2', line: 'border-f2/50' })
+    + block('รายจ่าย', exp, c.expense, 'รวมรายจ่าย', { box: 'bg-f4/10 border-f4/40', text: 'text-exp', dot: 'bg-f4', line: 'border-f4/50' });
+}
+function updateSummary() {
+  if (ui.tab !== 'rec' || !ui.draft) return;
+  deriveRoad(ui.draft);
+  const c = calc(ui.draft), s = db.settings, set = (id, t) => { const el = $('#' + id); if (el) el.textContent = t; };
+  set('sOther', baht(c.otherCost)); set('sPerHour', ui.draft.hours > 0 ? baht(c.perHour) : '—');
+  set('rHours', hm(ui.draft.hours)); set('rKm', `${fmt(ui.draft.km || 0, 1)} กม.`); set('rDepr', baht(c.depr)); set('deprAmt', baht(c.depr)); set('deprKm', fmt(ui.draft.km || 0, 1));
+  set('tripsOut', fmt(ui.draft.trips || 0, 0));
+  (ui.draft.shifts || []).forEach((x, i) => set('rShift' + i, hm(x.hours)));
+  set('sInNet', baht(c.inNet)); set('iGross', baht(c.inGross)); set('iDed', baht(c.inDed)); set('iNet', baht(c.inNet));
+  c.inc.forEach(x => { set('iDed-' + x.app, baht(x.ded)); set('iNet-' + x.app, baht(x.net)); }); set('sApp', baht(c.appIncome)); set('sExtra', baht(c.extra)); set('sIncome', baht(c.income));
+  set('sFuel', baht(c.fuelCost)); set('sFixed', baht(ui.draft.loan || 0)); set('sExpense', baht(c.expense)); set('sPerKm', baht(c.perKm)); set('sFuelKm', baht(c.fuelPerKm));
+  const sb = $('#sumBody'); if (sb) sb.innerHTML = sumHtml(ui.draft);
+  const bn = $('#barNet'); bn.textContent = baht(c.net); bn.className = `num text-xl font-bold ${c.net < 0 ? 'text-neg' : 'text-pos'}`;
+}
+
+/* ---------- หน้าประวัติ ---------- */
+function viewHistory() {
+  const months = [...new Set([...Object.keys(db.entries).map(d => d.slice(0, 7)), `${now0.getFullYear()}-${pad(now0.getMonth() + 1)}`])].sort().reverse();
+  let list = Object.values(db.entries).sort((a, b) => a.date < b.date ? 1 : -1);
+  if (ui.hist !== 'all') list = list.filter(e => e.date.startsWith(ui.hist));
+  const sum = list.reduce((a, e) => { const c = calc(e); a.i += c.income; a.x += c.expense; a.n += c.net; return a; }, { i: 0, x: 0, n: 0 });
+  const opt = v => { const [y, m] = v.split('-'); return `<option value="${v}" ${ui.hist === v ? 'selected' : ''}>${TH_MONTHS[+m - 1]} ${y}</option>`; };
+  /* การ์ดรายการประวัติ 1 วัน (id: card-hist-YYYY-MM-DD) */
+  const entryCard = e => {
+    const c = calc(e), dt = parseISO(e.date);
+    return `<article id="card-hist-${e.date}" data-card="hist-entry" data-date="${e.date}" class="card card-hist-entry ${CARD_CLS}" data-tier="free">
+      <div class="flex gap-4">
+        <div class="w-[3.5rem] shrink-0 text-center"><div class="num text-3xl font-bold leading-none">${dt.getDate()}</div><div class="mt-1 text-xs text-mute">${TH_DAYS_S[dt.getDay()]} ${TH_MON_S[dt.getMonth()]}</div></div>
+        <div class="flex-1 min-w-0 grid grid-cols-3 gap-2 text-right fs-grid">
+          <div><div class="text-[0.6875rem] text-mute">ได้</div><div class="num font-semibold text-inc">${fmt(c.income, 0)}</div></div>
+          <div><div class="text-[0.6875rem] text-mute">จ่าย</div><div class="num font-semibold text-exp">${fmt(c.expense, 0)}</div></div>
+          <div><div class="text-[0.6875rem] text-mute">เหลือ</div><div class="num font-bold ${c.net < 0 ? 'text-neg' : 'text-pos'}">${fmt(c.net, 0)}</div></div>
+        </div>
+      </div>
+      <div class="mt-2 text-xs text-mute">${fmt(e.km, 1)} กม. · ${fmt(e.hours, 1)} ชม.${e.trips ? ` · ${fmt(e.trips, 0)} เที่ยว` : ''} · ${baht(c.perHour)}/ชม.</div>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button data-act="histEdit" data-date="${e.date}" class="${BTN_GHOST}">แก้ไข</button>
+        <button data-act="histDel" data-date="${e.date}" class="press h-14 rounded-2xl border border-neg/50 text-neg font-semibold">ลบ</button>
+      </div></article>`;
+  };
+  return pageHead('ประวัติรายการ') + renderCards('hist', {
+    // การ์ดตัวกรอง
+    'hist-filter': () => card('hist-filter', 'เลือกช่วงเวลา', `
+      <select id="histSel" class="w-full h-14 rounded-2xl bg-panel2 border border-line px-4 text-lg font-semibold text-paper" aria-labelledby="card-hist-filter-t">
+        <option value="all" ${ui.hist === 'all' ? 'selected' : ''}>ทุกเดือน</option>${months.map(opt).join('')}
+      </select>`),
+    // การ์ดยอดรวมช่วงที่เลือก
+    'hist-summary': () => card('hist-summary', '', `
+      <div class="grid grid-cols-3 gap-2 text-center fs-grid">
+        <div class="rounded-2xl bg-panel2 py-2"><div class="text-xs text-mute">รายได้</div><div class="num font-semibold text-inc">${baht(sum.i)}</div></div>
+        <div class="rounded-2xl bg-panel2 py-2"><div class="text-xs text-mute">รายจ่าย</div><div class="num font-semibold text-exp">${baht(sum.x)}</div></div>
+        <div class="rounded-2xl bg-panel2 py-2"><div class="text-xs text-mute">เหลือ</div><div class="num font-semibold ${sum.n < 0 ? 'text-neg' : 'text-pos'}">${baht(sum.n)}</div></div>
+      </div>`, { cls: 'rounded-3xl bg-panel border border-line p-2' }),
+    // กลุ่มการ์ดรายการ (แต่ละวันเป็นการ์ดแยก)
+    'hist-list': () => `<div id="card-hist-list" data-card-group="hist-list" class="grid grid-cols-[minmax(0,1fr)] gap-3">
+      ${list.length === 0 ? card('hist-empty', '', '<p>ไม่มีรายการในช่วงนี้</p>', { cls: 'rounded-3xl border border-dashed border-line p-8 text-center text-mute' }) : list.map(entryCard).join('')}
+    </div>`
+  });
+}
+
+/* ---------- หน้าตั้งค่า ---------- */
+const sInput = (key, label, o = {}) => `
+  <label class="block"><span class="text-sm text-mute">${label}</span>
+  <input data-s="${key}" ${o.text ? '' : 'inputmode="decimal"'} autocomplete="off" value="${esc(db.settings[key])}"
+    class="mt-1 w-full h-14 rounded-2xl bg-panel2 border border-line px-4 ${o.text ? 'text-lg' : 'text-right num text-xl font-semibold'} text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40"></label>`;
+let installEvt = null;
+
+/* ---------- รายจ่ายคงที่: ส่วนประกอบในหน้าเครื่องมือ ---------- */
+const FX_INPUT = 'h-12 rounded-xl bg-panel border border-line px-3 text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40';
+const fxSwitch = (on, attrs, label) => `<button data-act="fxToggle" ${attrs} role="switch" aria-checked="${on}" aria-label="${label}" class="press shrink-0 inline-flex items-center"><span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span></button>`;
+/* ปุ่มเลือกวันหมดอายุ (เปิดปฏิทินธีมแอป) */
+const thDate = v => { const d = parseISO(v); return `${d.getDate()} ${TH_MON_S[d.getMonth()]} ${d.getFullYear()}`; };
+const fxDateBtn = (val, attrs, label, optional) => `<button type="button" data-act="fxDate" ${attrs} aria-label="${label}: ${val ? thDate(val) : 'ไม่กำหนด'}" class="press w-full min-w-0 ${FX_INPUT} !px-2.5 flex items-center gap-1.5 text-left">
+  <span class="flex-1 min-w-0 truncate num ${val ? 'font-semibold' : 'text-mute'}">${val ? thDate(val) : optional ? 'ไม่กำหนด' : 'เลือกวันที่'}</span>
+  <svg viewBox="0 0 24 24" class="w-4 h-4 shrink-0 text-mute" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>`;
+/* สถานะใต้ก้อน */
+function slotStatus(sl) {
+  const t = todayISO();
+  if (!sl.expiry) return 'ไม่กำหนดวันหมดอายุ · หักทุกวัน';
+  if (!slotActive(sl, t)) return '<span class="text-neg font-semibold">ครบกำหนดแล้ว · ก้อนนี้หัก 0</span>';
+  const left = daysBetween(t, sl.expiry);
+  return left === 0 ? 'หักวันสุดท้ายวันนี้' : `หักถึง ${thDate(sl.expiry)} · อีก ${fmt(left, 0)} วัน`;
+}
+const fxMoney = (val, attrs, label) => `<input ${attrs} inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${label}" value="${val ? val : ''}" class="w-full min-w-0 ${FX_INPUT} text-right num text-xl font-semibold">`;
+/* ข้อความยอดเฉลี่ยของ 1 ข้อ (วันนี้) */
+function fxAvgText(it) {
+  const d = fixedDef(it.id), t = todayISO(), v = fixedDaily(it, t);
+  if (d.type === 'expiry') {
+    if (!it.on) return 'ปิดอยู่ · คิดเป็น 0';
+    if (!it.expiry) return 'ใส่วันหมดอายุเพื่อเฉลี่ยรายวัน';
+    const left = daysBetween(t, it.expiry);
+    return left > 0 ? `เหลือ ${fmt(left, 0)} วัน · เฉลี่ย <b class="num text-exp">${baht(v)}</b>/วัน` : '<span class="text-neg">หมดอายุแล้ว · หัก 0</span>';
+  }
+  if (d.type === 'period') {
+    const dim = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); })();
+    const how = it.period === 'week' ? ' (÷ 7)' : it.period === 'month' ? ` (÷ ${dim} วันของเดือนนี้)` : '';
+    return `เฉลี่ย <b class="num text-exp">${baht(v)}</b>/วัน${how}`;
+  }
+  return `รวม <b class="num text-exp">${baht(v)}</b>/วัน`;
+}
+function fixedItem(it) {
+  const d = fixedDef(it.id), on = it.on;
+  let body = '';
+  if (d.type === 'period') {
+    const i = Math.max(0, PERIODS.findIndex(([v]) => v === it.period));
+    body = `<div class="seg-ctl" role="radiogroup" aria-label="รอบการจ่าย ${d.label}" style="--n:${PERIODS.length};--i:${i}">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        ${PERIODS.map(([v, l]) => `<button data-act="fxPeriod" data-id="${it.id}" data-v="${v}" role="radio" aria-checked="${it.period === v}">${l}</button>`).join('')}
+      </div>
+      <label class="block"><span class="block text-sm text-mute">จำนวนเงิน (บาท)</span>${fxMoney(it.amount, `data-fx="${it.id}" data-f="amount"`, `จำนวนเงิน ${d.label}`)}</label>`;
+  } else if (d.type === 'expiry') {
+    body = `<div class="fx-pair grid grid-cols-2 gap-2">
+        <label class="block min-w-0"><span class="block text-sm text-mute">จำนวนเงิน (บาท)</span>${fxMoney(it.amount, `data-fx="${it.id}" data-f="amount"`, `จำนวนเงิน ${d.label}`)}</label>
+        <div class="min-w-0"><span class="block text-sm text-mute">วันหมดอายุ</span>${fxDateBtn(it.expiry, `data-id="${it.id}"`, `วันหมดอายุ ${d.label}`)}</div>
+      </div>`;
+  } else if (d.type === 'slots') {
+    body = `<div class="grid grid-cols-[minmax(0,1fr)] gap-2">${it.slots.map((sl, i) => `
+        <div class="fx-slot grid grid-cols-[minmax(0,1fr)] gap-1 rounded-xl border border-line/70 p-2.5">
+          <span class="text-sm font-semibold">ก้อนที่ ${i + 1}</span>
+          <div class="fx-pair grid grid-cols-2 gap-2">
+            <label class="block min-w-0"><span class="block text-xs text-mute">ยอดหักรายวัน (บาท)</span>${fxMoney(sl.amount, `data-fx="${it.id}" data-f="slot" data-slot="${i}"`, `${d.label} ก้อนที่ ${i + 1} ยอดหักรายวัน (บาท)`)}</label>
+            <div class="min-w-0"><span class="block text-xs text-mute">วันหมดอายุ (เว้นว่างได้)</span>${fxDateBtn(sl.expiry, `data-id="${it.id}" data-slot="${i}"`, `${d.label} ก้อนที่ ${i + 1} วันหมดอายุ`, true)}</div>
+          </div>
+          <p class="text-xs text-mute" id="fxSt-${it.id}-${i}">${slotStatus(sl)}</p>
+        </div>`).join('')}</div>
+      <p class="rounded-2xl bg-f3/15 px-3 py-2 text-xs text-mute">${d.note}</p>`;
+  }
+  return `<div id="fx-${it.id}" data-fixed="${it.id}" data-tier="free" class="fx-item grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-panel2 p-3 ${on ? '' : 'fx-off'}">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="flex-[1_1_auto] min-w-0 font-semibold">${d.label}${d.type === 'slots' ? ' <span class="text-xs font-normal text-mute">ยอดหักรายวัน</span>' : ''}</span>
+      ${d.switchable ? fxSwitch(it.on, `data-id="${it.id}"`, `เปิดใช้ ${d.label}`) : ''}
+    </div>
+    ${d.desc ? `<p class="text-xs text-mute -mt-1">${d.desc}</p>` : ''}
+    <div class="fx-body grid grid-cols-[minmax(0,1fr)] gap-2"${d.switchable && !it.on ? ' hidden' : ''}>${body}</div>
+    <p class="text-sm text-mute" id="fxAvg-${it.id}">${fxAvgText(it)}</p>
+  </div>`;
+}
+/* อัปเดตยอดเฉลี่ยโดยไม่วาดหน้าใหม่ (ไม่เสียโฟกัสช่องที่กำลังพิมพ์) */
+function fxRefresh(id) {
+  const it = db.settings.fixed.find(x => x.id === id), a = $('#fxAvg-' + id); if (it && a) a.innerHTML = fxAvgText(it);
+  if (it && it.slots) it.slots.forEach((sl, i) => { const e = $(`#fxSt-${id}-${i}`); if (e) e.innerHTML = slotStatus(sl); });
+  const t = $('#fxTotal'); if (t) t.textContent = baht(fixedSum(fixedFor(todayISO())));
+}
+
+/* ---------- ปฏิทินเลือกวันที่ (ธีมเดียวกับแอป) ----------
+   คืนค่า 'YYYY-MM-DD' เมื่อกดยืนยัน, '' เมื่อกดรีเซ็ต, null เมื่อปิด/ยกเลิก */
+function pickDate({ value = '', title = 'เลือกวันที่', min = '' } = {}) {
+  return new Promise(res => {
+    const el = $('#modal'), today = todayISO();
+    let sel = value, view = parseISO(value || today); view.setDate(1);
+    const nav = (act, lbl, sym) => `<button data-cal="${act}" aria-label="${lbl}" class="press w-10 h-10 shrink-0 grid place-items-center rounded-full bg-panel2 border border-line text-lg leading-none">${sym}</button>`;
+    const draw = (intro = false) => {
+      const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), dim = new Date(y, m + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < first; i++) cells.push('<span></span>');
+      for (let d = 1; d <= dim; d++) {
+        const v = `${y}-${pad(m + 1)}-${pad(d)}`, isSel = v === sel, isToday = v === today;
+        cells.push(`<button data-day="${v}" aria-label="${d} ${TH_MONTHS[m]} ${y}" aria-pressed="${isSel}" class="cal-day press num aspect-square min-h-[2.25rem] rounded-full grid place-items-center text-[0.9375rem] ${isSel ? 'bg-btn text-btnink font-bold' : isToday ? 'border-2 border-hl font-semibold' : 'hover:bg-panel2'}">${d}</button>`);
+      }
+      el.innerHTML = `<div class="${intro ? 'sheet-in ' : ''}${PICK_CLS}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="flex items-center gap-2"><div class="flex-1 min-w-0 text-lg font-bold">${esc(title)}</div><button data-cal="close" aria-label="ปิด" class="press w-10 h-10 grid place-items-center rounded-full text-mute text-2xl leading-none">×</button></div>
+        <div class="mt-1 text-sm text-mute">วันที่เลือก: <b class="text-paper">${sel ? thDate(sel) : 'ไม่กำหนด'}</b></div>
+        <div class="mt-3 flex items-center gap-1">
+          ${nav('py', 'ปีก่อนหน้า', '«')}${nav('pm', 'เดือนก่อนหน้า', '‹')}
+          <div class="flex-1 min-w-0 text-center font-bold" aria-live="polite">${TH_MONTHS[m]} <span class="num">${y}</span></div>
+          ${nav('nm', 'เดือนถัดไป', '›')}${nav('ny', 'ปีถัดไป', '»')}
+        </div>
+        <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs text-mute">${TH_DAYS_S.map(d => `<span>${d}</span>`).join('')}</div>
+        <div class="mt-1 grid grid-cols-7 gap-1">${cells.join('')}</div>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <button data-cal="reset" class="${BTN_GHOST}">รีเซ็ต</button>
+          <button data-cal="ok" class="press h-14 rounded-2xl ${PRIMARY} text-base font-bold">ยืนยัน</button>
+        </div></div>`;
+    };
+    const close = v => { el.classList.add('hidden'); el.classList.remove('flex'); el.innerHTML = ''; el.onclick = null; document.removeEventListener('keydown', onKey); res(v); };
+    const onKey = ev => { if (ev.key === 'Escape') close(null); };
+    document.addEventListener('keydown', onKey);
+    draw(true); el.classList.remove('hidden'); el.classList.add('flex');
+    el.onclick = ev => {
+      if (ev.target === el) return close(null);
+      const day = ev.target.closest('[data-day]'); if (day) { sel = day.dataset.day; draw(); return; }
+      const b = ev.target.closest('[data-cal]'); if (!b) return;
+      const a = b.dataset.cal;
+      if (a === 'close') return close(null);
+      if (a === 'reset') return close('');
+      if (a === 'ok') return close(sel || '');
+      if (a === 'pm') view.setMonth(view.getMonth() - 1); if (a === 'nm') view.setMonth(view.getMonth() + 1);
+      if (a === 'py') view.setFullYear(view.getFullYear() - 1); if (a === 'ny') view.setFullYear(view.getFullYear() + 1);
+      draw();
+    };
+  });
+}
+
+/* ---------- ป็อปอัปเลือกเวลา (ธีมเดียวกับแอป, 24 ชม.) ----------
+   คืนค่า 'HH:MM' เมื่อยืนยัน, '' เมื่อรีเซ็ต, null เมื่อปิด */
+function pickTimeDlg({ value = '', title = 'เลือกเวลา' } = {}) {
+  return new Promise(res => {
+    const el = $('#modal'), m0 = toMin(value);
+    let h = m0 === null ? null : Math.floor(m0 / 60), mi = m0 === null ? null : m0 % 60;
+    const cell = (attr, v, on, lbl) => `<button ${attr}="${v}" aria-pressed="${on}" aria-label="${lbl}" class="press num h-11 min-w-0 rounded-xl text-[0.9375rem] ${on ? 'bg-btn text-btnink font-bold' : 'bg-panel2 border border-line'}">${pad(v)}</button>`;
+    const draw = intro => {
+      el.innerHTML = `<div class="${intro ? 'sheet-in ' : ''}${PICK_CLS}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="flex items-center gap-2"><div class="flex-1 min-w-0 text-lg font-bold">${esc(title)}</div><button data-tp="close" aria-label="ปิด" class="press w-10 h-10 grid place-items-center rounded-full text-mute text-2xl leading-none">×</button></div>
+        <div class="mt-2 flex items-center justify-center gap-3">
+          <button data-tp="m-1" aria-label="ลด 1 นาที" class="press w-11 h-11 rounded-full bg-panel2 border border-line text-lg">−</button>
+          <div class="num text-4xl font-bold tracking-wide" aria-live="polite">${h === null ? '--' : pad(h)}<span class="text-mute">:</span>${mi === null ? '--' : pad(mi)}</div>
+          <button data-tp="m+1" aria-label="เพิ่ม 1 นาที" class="press w-11 h-11 rounded-full bg-panel2 border border-line text-lg">+</button>
+        </div>
+        <div class="mt-3 text-sm text-mute">ชั่วโมง</div>
+        <div class="mt-1 grid grid-cols-6 gap-1.5">${Array.from({ length: 24 }, (_, i) => cell('data-h', i, i === h, `${i} นาฬิกา`)).join('')}</div>
+        <div class="mt-3 text-sm text-mute">นาที <span class="text-xs">(ปุ่ม − / + ปรับทีละ 1 นาที)</span></div>
+        <div class="mt-1 grid grid-cols-6 gap-1.5">${Array.from({ length: 12 }, (_, i) => cell('data-mi', i * 5, i * 5 === mi, `${i * 5} นาที`)).join('')}</div>
+        <div class="mt-4 grid grid-cols-2 gap-2">
+          <button data-tp="reset" class="${BTN_GHOST}">รีเซ็ต</button>
+          <button data-tp="ok" class="press h-14 rounded-2xl ${PRIMARY} text-base font-bold">ยืนยัน</button>
+        </div></div>`;
+    };
+    const close = v => { el.classList.add('hidden'); el.classList.remove('flex'); el.innerHTML = ''; el.onclick = null; document.removeEventListener('keydown', onKey); res(v); };
+    const onKey = ev => { if (ev.key === 'Escape') close(null); };
+    document.addEventListener('keydown', onKey);
+    draw(true); el.classList.remove('hidden'); el.classList.add('flex');
+    el.onclick = ev => {
+      if (ev.target === el) return close(null);
+      const hb = ev.target.closest('[data-h]'); if (hb) { h = +hb.dataset.h; if (mi === null) mi = 0; return draw(); }
+      const mb = ev.target.closest('[data-mi]'); if (mb) { mi = +mb.dataset.mi; if (h === null) h = 0; return draw(); }
+      const b = ev.target.closest('[data-tp]'); if (!b) return;
+      const a = b.dataset.tp;
+      if (a === 'close') return close(null);
+      if (a === 'reset') return close('');
+      if (a === 'ok') return close(h === null ? '' : `${pad(h)}:${pad(mi || 0)}`);
+      if (a === 'm-1' || a === 'm+1') { const t = ((h ?? 0) * 60 + (mi ?? 0) + (a === 'm+1' ? 1 : -1) + 1440) % 1440; h = Math.floor(t / 60); mi = t % 60; draw(); }
+    };
+  });
+}
+
+/* ---------- ป็อปอัปเลือกเวลาพัก (0–120 นาที ทีละ 15) · แตะแล้วปิดทันที, คืน null เมื่อปิด ---------- */
+function pickBreakDlg({ value = 0, title = 'เวลาพัก' } = {}) {
+  return new Promise(res => {
+    const el = $('#modal');
+    el.innerHTML = `<div class="sheet-in ${PICK_CLS}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+      <div class="flex items-center gap-2"><div class="flex-1 min-w-0 text-lg font-bold">${esc(title)}</div><button data-bk="close" aria-label="ปิด" class="press w-10 h-10 grid place-items-center rounded-full text-mute text-2xl leading-none">×</button></div>
+      <p class="mt-1 text-sm text-mute">เลือกเวลาพักรวมของกะนี้ (หักออกจากช่วงเวลาทำงาน)</p>
+      <div class="mt-3 grid grid-cols-3 gap-2">${BREAKS.map(b => `<button data-b="${b}" aria-pressed="${b === value}" class="press num h-14 min-w-0 rounded-2xl text-lg ${b === value ? 'bg-btn text-btnink font-bold' : 'bg-panel2 border border-line font-semibold'}">${b} <span class="text-sm font-normal">นาที</span></button>`).join('')}</div></div>`;
+    const close = v => { el.classList.add('hidden'); el.classList.remove('flex'); el.innerHTML = ''; el.onclick = null; document.removeEventListener('keydown', onKey); res(v); };
+    const onKey = ev => { if (ev.key === 'Escape') close(null); };
+    document.addEventListener('keydown', onKey);
+    el.classList.remove('hidden'); el.classList.add('flex');
+    el.onclick = ev => {
+      if (ev.target === el || ev.target.closest('[data-bk=close]')) return close(null);
+      const b = ev.target.closest('[data-b]'); if (b) close(+b.dataset.b);
+    };
+  });
+}
+
+/* ---------- หน้าเครื่องมือ (ตัวเลข/ตัวเลือกรายรับ-รายจ่าย และเป้าหมาย) ---------- */
+function viewTools() {
+  const s = db.settings;
+  return pageHead('เครื่องมือ', 'ตัวเลขที่ใช้คำนวณรายรับ-รายจ่ายและเป้าหมาย แก้ไขแล้วบันทึกอัตโนมัติ และคำนวณรายการทั้งหมดใหม่ทันที') + renderCards('tools', {
+    // รายได้สุทธิ: เลือกช่องที่แสดงในการ์ดรายได้ของหน้าบันทึกรายการ
+    'tools-income': () => card('tools-income', 'รายได้สุทธิ', `
+      <p class="text-sm text-mute">เลือกช่องที่แสดงในการ์ด "รายได้สุทธิ" ของหน้าบันทึกรายการ ช่องที่ปิดคิดเป็น 0 · ต้องเปิดไว้อย่างน้อย 1 รายการ</p>
+      <div class="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-2">${INCOME_FIELDS.map(k => switchRow(SHOW_KEY[k], FIELD_LABEL[k])).join('')}</div>`,
+      { action: jump('rec', 'rec-income', 'ไปหน้าบันทึก'), collapsible: true }),
+    // อินเซนทีฟ (เดิมชื่อ "ค่าคอมมิชชัน"): สวิตช์ + % หักของแต่ละแอป
+    'tools-incentive': () => card('tools-incentive', 'อินเซนทีฟ', `
+      <p class="text-sm text-mute">เปิดแอปที่มีอินเซนทีฟ แล้วใส่ % หักของแอปนั้น · ต้องเปิดไว้อย่างน้อย 1 แอป · % ที่แก้จะใช้กับรายการที่บันทึกหลังจากนี้ วันที่บันทึกไปแล้วคงค่าเดิม</p>
+      <p class="rounded-2xl bg-f3/15 px-3 py-2 text-xs text-mute">รวมเปอร์เซ็นต์ที่ถูกหักทั้งหมด เช่น หัก ณ ที่จ่าย, VAT หรือค่าคอมมิชชัน</p>
+      <div class="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-2">
+        ${INC_APPS.map(a => { const on = db.settings['inc_' + a] !== false; return `<div data-app="${a}" data-tier="free" class="inc-app flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-panel2 pl-3 pr-2 py-2 min-h-[3.5rem] ${on ? '' : 'opacity-70'}">
+          <span class="flex-1 min-w-[5.5rem] font-medium">${FIELD_LABEL[a]}</span>
+          <span class="ml-auto flex items-center gap-2 shrink-0">
+          <label class="flex items-center gap-1 shrink-0"><span class="sr-only">% หักของ ${FIELD_LABEL[a]}</span>
+            <input data-s="rate_${a}" inputmode="decimal" autocomplete="off" value="${esc(db.settings['rate_' + a])}" class="w-[4.5rem] h-10 rounded-xl bg-panel border border-line px-2 text-right num font-semibold text-paper focus:border-btn focus:outline-none focus:ring-2 focus:ring-btn/40"><span class="text-sm text-mute">%</span></label>
+          <button data-act="toggleShow" data-key="inc_${a}" role="switch" aria-checked="${on}" aria-label="เปิดใช้ ${FIELD_LABEL[a]}" class="press shrink-0 inline-flex p-1"><span class="switch ${on ? 'on' : ''}" aria-hidden="true"></span></button></span>
+        </div>`; }).join('')}
+      </div>`,
+      { action: jump('rec', 'rec-incentive', 'ไปการ์ดอินเซนทีฟ'), collapsible: true }),
+    // เชื้อเพลิง: แถบเลื่อนเลือกโหมด 5 แบบ
+    'tools-fuel': () => {
+      const i = Math.max(0, FUEL_ORDER.indexOf(s.fuelType));
+      return card('tools-fuel', 'เชื้อเพลิง', `
+      <div class="seg-ctl" role="radiogroup" aria-label="รูปแบบเชื้อเพลิง" style="--n:${FUEL_ORDER.length};--i:${i}">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        ${FUEL_ORDER.map(k => `<button data-act="fuelMode" data-v="${k}" role="radio" aria-checked="${s.fuelType === k}">${FUEL_MODES[k].label}</button>`).join('')}
+      </div>
+      <p class="text-sm text-mute">ช่องในหน้าบันทึก: <b id="fuelSlots" class="text-paper">${FUEL_MODES[FUEL_ORDER[i]].slots.join(' · ')}</b> (กรอกเป็นบาท)</p>`,
+      { action: jump('rec', 'rec-fuel', 'ไปการ์ดเชื้อเพลิง') });
+    },
+    // รายจ่ายคงที่: 6 รายการ (Array of Items) เฉลี่ยเป็นยอดต่อวัน แล้วหักอัตโนมัติในรายการใหม่
+    'tools-fixed': () => card('tools-fixed', 'รายจ่ายคงที่', `
+      <p class="text-sm text-mute">ยอดเฉลี่ยต่อวันของรายการที่เปิดอยู่จะถูกหักอัตโนมัติทุกครั้งที่สร้างรายการใหม่ ช่องที่ปิด เว้นว่าง ใส่ 0 หรือหมดอายุแล้วคิดเป็น 0 · แก้ค่าที่นี่ไม่เปลี่ยนยอดของวันที่บันทึกไปแล้ว</p>
+      ${s.fixed.filter(it => fixedDef(it.id)).map(fixedItem).join('')}
+      <div class="flex items-baseline rounded-2xl bg-f4/15 px-4 py-3"><span class="min-w-0 font-bold">รวมหักต่อวัน <span class="text-xs font-normal text-mute">(วันนี้)</span></span><span class="leader min-w-[0.5rem]"></span><span id="fxTotal" class="num shrink-0 text-lg font-bold text-exp">${baht(fixedSum(fixedFor(todayISO())))}</span></div>`,
+      { action: jump('rec', 'rec-fixed', 'ไปการ์ดรายจ่ายคงที่'), collapsible: true }),
+    // รายจ่ายอื่นๆ (คงโครงสร้างเดิม: กรอกเป็นรายวันในหน้าบันทึก)
+    // รายจ่ายอื่นๆ: 4 รายการ + ค่าเสื่อมรถ (เรตบาท/กม. × ระยะทาง)
+    'tools-other': () => card('tools-other', 'รายจ่ายอื่นๆ', `
+      <div class="grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 gap-2">${OTHER_DEFS.map(d => switchRow(d.key, d.label, d.desc)).join('')}</div>
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-panel2 p-1">
+        ${switchRow('oth_depr', 'ค่าเสื่อมรถ', DEPR_DESC)}
+        ${s.oth_depr ? `<div class="px-2 pb-2">${sInput('deprRate', 'เรต บาท/กม.')}<p class="mt-1 text-xs text-mute">เปิดอยู่ = การ์ดสถิติบนท้องถนนและส่วนระยะทางเปิดเสมอ · แก้เรตแล้วมีผลกับรายการที่บันทึกหลังจากนี้</p></div>` : ''}
+      </div>`,
+      { action: jump('rec', 'rec-expense', 'ไปหน้าบันทึก'), sub: '<span class="block mt-0.5">เฉพาะรายจ่ายเกี่ยวกับรถและการวิ่งงานเท่านั้น (ไม่รวมค่าใช้จ่ายส่วนตัว)</span>' }),
+    // สถิติบนท้องถนน: สวิตช์หลัก + 3 ส่วน + รูปแบบการกรอก
+    'tools-road': () => {
+      const seg = (key, opts, label) => { const i = Math.max(0, opts.findIndex(([v]) => v === String(s[key])));
+        return `<div class="seg-ctl" role="radiogroup" aria-label="${label}" style="--n:${opts.length};--i:${i}"><span class="seg-thumb" aria-hidden="true"></span>
+          ${opts.map(([v, l]) => `<button data-act="segSet" data-key="${key}" data-v="${v}" role="radio" aria-checked="${String(s[key]) === v}">${l}</button>`).join('')}</div>`; };
+      const part = (key, label, desc, segHtml, lock) => `<div class="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-2xl bg-panel2 p-1 ${s.roadOn ? '' : 'opacity-60'}">
+          ${switchRow(key, label, desc)}${lock ? `<p class="px-3 -mt-1 text-xs text-hl font-semibold">🔒 เปิดเสมอเพราะค่าเสื่อมรถเปิดอยู่</p>` : ''}
+          ${s[key] !== false ? `<div class="px-2 pb-2">${segHtml}</div>` : ''}</div>`;
+      return card('tools-road', 'สถิติบนท้องถนน', `
+      ${switchRow('roadOn', 'เปิดการ์ดสถิติบนท้องถนน', s.oth_depr ? '🔒 เปิดเสมอเพราะค่าเสื่อมรถเปิดอยู่' : 'ในหน้าบันทึกรายการ · ปิดแล้วคิดเป็น 0')}
+      ${s.roadOn ? `
+      ${part('road_hours', 'ชั่วโมงทำงาน', (s.hoursMode === 'calc' ? 'เวลาเริ่ม + เวลาจบ − เวลาพัก (ข้ามเที่ยงคืนได้)' : 'กรอกชั่วโมง + นาทีสุทธิ') + ' · ใช้รูปแบบเดียวกันทุกกะ แล้วรวมชั่วโมงให้',
+        `<div class="grid grid-cols-[minmax(0,1fr)] gap-2"><div><div class="mb-1 text-xs text-mute">จำนวนกะ</div>${seg('shifts', [['1', '1 กะ'], ['2', '2 กะ'], ['3', '3 กะ']], 'จำนวนกะทำงาน')}</div>
+        <div><div class="mb-1 text-xs text-mute">รูปแบบการกรอก</div>${seg('hoursMode', [['direct', 'กรอกเอง'], ['calc', 'ระบบคำนวณ']], 'รูปแบบชั่วโมงทำงาน')}</div></div>`)}
+      ${part('road_km', 'ระยะทาง / เลขไมล์', s.kmMode === 'calc' ? 'เลขไมล์สิ้นสุด − เลขไมล์เริ่มต้น' : 'กรอกจำนวนกิโลเมตรตรงๆ', seg('kmMode', [['direct', 'กรอกตรง'], ['calc', 'ระบบคำนวณให้']], 'รูปแบบระยะทาง'), s.oth_depr)}
+      ${part('road_trips', 'จำนวนเที่ยว', s.tripsMode === 'counter' ? 'กดปุ่ม −2 / −1 / +1 / +2 (ไม่ติดลบ)' : 'พิมพ์จำนวนเที่ยว', seg('tripsMode', [['type', 'กรอกตรง'], ['counter', 'ปุ่มนับเที่ยว']], 'รูปแบบจำนวนเที่ยว'))}` : ''}
+      <p class="text-xs text-mute">รูปแบบที่เลือกใช้กับวันใหม่ · วันที่บันทึกแล้วคงรูปแบบและตัวเลขเดิม</p>`,
+      { action: jump('rec', 'rec-road', 'ไปหน้าบันทึก') });
+    },
+    'tools-goal': () => card('tools-goal', 'เป้าหมาย', `
+      ${(() => { const gi = Math.max(0, GOAL_PERIODS.findIndex(([v]) => v === s.goalPeriod)), gl = GOAL_PERIODS[gi][1];
+        return `<div><div class="mb-1 text-sm text-mute">รอบที่ตั้งเป้า</div>
+        <div class="seg-ctl" role="radiogroup" aria-label="รอบที่ตั้งเป้า" style="--n:4;--i:${gi}"><span class="seg-thumb" aria-hidden="true"></span>
+          ${GOAL_PERIODS.map(([v, l]) => `<button data-act="segSet" data-key="goalPeriod" data-v="${v}" role="radio" aria-checked="${s.goalPeriod === v}">${l}</button>`).join('')}</div></div>
+        ${sInput('goalAmount', `เป้ารายได้${gl} (บาท)`)}
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 fs-grid" aria-label="เทียบเป้าแต่ละรอบ">
+          ${GOAL_PERIODS.map(([v, l]) => `<div class="rounded-2xl px-3 py-2 ${v === s.goalPeriod ? 'bg-f3/20 border border-f3/50' : 'bg-panel2'}"><div class="text-xs text-mute">${l}</div><div id="goalEq-${v}" class="num font-semibold">${baht(Math.round(goalFor(v)))}</div></div>`).join('')}
+        </div>
+        <p class="text-xs text-mute">แปลงสัดส่วนอัตโนมัติ (1 ปี = 12 เดือน = 52 สัปดาห์ = 365 วัน) · สลับรอบแล้วยอดจะแปลงตามให้</p>`; })()}
+      <div>
+        <div class="text-sm text-mute">นับความคืบหน้าเป้าจาก</div>
+        <div class="mt-1 grid grid-cols-2 gap-2 fs-grid">
+          ${[['income', 'รายได้รวม'], ['net', 'เหลือสุทธิ']].map(([v, l]) => `<button data-act="basis" data-v="${v}" class="press h-14 rounded-2xl border font-semibold ${s.goalBasis === v ? 'bg-btn text-btnink border-btn' : 'bg-panel2 border-line'}">${l}</button>`).join('')}
+        </div>
+      </div>`)
+  });
+}
+
+/* ---------- หน้าตั้งค่า (ระบบ ตัวแอป การจัดการข้อมูล/การติดตั้ง) ---------- */
+function viewSettings() {
+  const n = Object.keys(db.entries).length;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const soon = (icon, title, desc) => `<div class="flex items-center gap-3 rounded-2xl bg-panel2 px-3 py-3">
+      <span class="w-10 h-10 shrink-0 rounded-xl bg-panel grid place-items-center text-xl" aria-hidden="true">${icon}</span>
+      <div class="flex-1 min-w-0"><div class="font-semibold">${title}</div><div class="text-xs text-mute">${desc}</div></div>
+      <span class="shrink-0 rounded-full bg-f3/20 text-hl px-2.5 py-0.5 text-xs font-semibold">เร็วๆ นี้</span></div>`;
+  return pageHead('ตั้งค่า', 'ระบบ ตัวแอป และการจัดการข้อมูล') + renderCards('set', {
+    'set-theme': () => card('set-theme', 'ธีม', `
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-labelledby="card-set-theme-t">
+        ${THEMES.map(v => `<button data-act="theme" data-v="${v}" role="radio" aria-checked="${themePref === v}" class="press min-h-[3.5rem] px-2 py-1 rounded-2xl border font-semibold leading-tight ${themePref === v ? 'bg-btn text-btnink border-btn' : 'bg-panel2 border-line'}">${THEME_LABEL[v]}</button>`).join('')}
+      </div>
+      ${themePref === 'system' ? `<p class="text-xs text-mute">ตอนนี้เครื่องใช้โหมด${effTheme() === 'dark' ? 'มืด' : 'สว่าง'} แอปจะเปลี่ยนตามอัตโนมัติ</p>` : ''}
+      ${themePref === 'auto' ? `<p class="text-xs text-mute">สว่าง 06:00–17:59 · มืด 18:00–05:59 ตามเวลาเครื่อง ตอนนี้เป็นโหมด${effTheme() === 'dark' ? 'มืด' : 'สว่าง'}</p>` : ''}`),
+    'set-fontsize': () => card('set-fontsize', 'ขนาดตัวอักษร', `
+      <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="card-set-fontsize-t">
+        ${FONT_SIZES.map(v => `<button data-act="fontSize" data-v="${v}" role="radio" aria-checked="${fontSizePref === v}" class="press min-h-[3.5rem] px-1 py-1 rounded-2xl border font-semibold leading-tight ${fontSizePref === v ? 'bg-btn text-btnink border-btn' : 'bg-panel2 border-line'}"><span class="block" style="font-size:${FS_SCALE[v]}em">ก</span><span class="block text-sm">${FS_LABEL[v]}</span></button>`).join('')}
+      </div>
+      <p class="text-xs text-mute">ขยายทั้งข้อความและตัวเลขยอดเงินทั่วทั้งแอป</p>`),
+    'set-backup': () => card('set-backup', 'สำรองและกู้คืนข้อมูล', `
+      <p class="text-sm text-mute">ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้ (${n} รายการ) ถ้าล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง ข้อมูลจะหาย แนะนำให้สำรองเป็นระยะ</p>
+      <button data-act="exportCsv" class="${BTN_GHOST}">ส่งออก .csv (เปิดใน Google Sheets / Excel)</button>
+      <button data-act="exportJson" class="${BTN_GHOST}">สำรองข้อมูล .json</button>
+      <button data-act="importJson" class="press h-14 rounded-2xl bg-btn text-btnink font-bold">นำเข้าไฟล์ .json เพื่อกู้คืน</button>
+      <button data-act="clearAll" class="press h-12 rounded-2xl text-neg text-sm font-semibold">ลบข้อมูลทั้งหมด</button>`),
+    'set-install': () => card('set-install', 'ติดตั้งบนหน้าจอโทรศัพท์', `
+      ${installEvt ? `<button data-act="install" class="press h-14 rounded-2xl bg-btn text-btnink font-bold">ติดตั้งแอป</button>` : ''}
+      <p class="text-sm text-mute leading-relaxed">${isIOS
+        ? 'iPhone/iPad: เปิดหน้านี้ใน Safari → กดปุ่มแชร์ → เลือก "เพิ่มลงในหน้าจอโฮม"'
+        : 'Android: เปิดใน Chrome → เมนู ⋮ → "เพิ่มลงในหน้าจอหลัก" หรือ "ติดตั้งแอป"'}</p>
+      ${storageOK ? '' : '<p class="text-sm text-neg">เบราว์เซอร์นี้เก็บข้อมูลไม่ได้ (โหมดส่วนตัว?) ข้อมูลจะหายเมื่อปิดหน้า</p>'}`),
+    // พื้นที่รองรับฟีเจอร์ในอนาคต (ยังไม่เปิดใช้)
+    'set-future': () => card('set-future', 'บัญชีและการซิงค์', `
+      ${soon('👤', 'โปรไฟล์', 'ชื่อคนขับ รถ และข้อมูลส่วนตัว')}
+      ${soon('🔄', 'ซิงค์ข้อมูลข้ามเครื่อง', 'ใช้ข้อมูลชุดเดียวกันบนมือถือและ iPad')}
+      <p class="text-xs text-mute">ตอนนี้ข้อมูลยังเก็บเฉพาะในเครื่องนี้ ใช้การ์ดสำรองข้อมูลด้านบนเพื่อย้ายเครื่องได้</p>
+      <p class="text-xs text-mute">เวอร์ชันแอป <span class="num font-semibold text-paper">V ${esc(APP_VERSION)}</span></p>`)
+  });
+}
+
+/* ย่อตัวเลขยอดเงินก้อนใหญ่ให้พอดีกล่องบรรทัดเดียว (เมื่อจอแคบหรือตั้งตัวอักษรใหญ่) */
+function fitText() {
+  document.querySelectorAll('[data-fit]').forEach(el => {
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const min = size * 0.55;
+    while (el.scrollWidth > el.clientWidth + 1 && size > min) { size -= 1; el.style.fontSize = size + 'px'; }
+  });
+}
+window.addEventListener('resize', () => { clearTimeout(fitText.t); fitText.t = setTimeout(() => { fitText(); tidySeparators(); }, 120); });
+if (document.fonts) { document.fonts.ready.then(() => { fitText(); tidySeparators(); }); document.fonts.addEventListener?.('loadingdone', () => { fitText(); tidySeparators(); }); }
+
+/* ---------- วาดหน้า ---------- */
+function render(keepScroll) {
+  renderNav();
+  const view = $('#view');
+  view.innerHTML = `<div class="grid grid-cols-[minmax(0,1fr)] gap-4" data-page="${ui.tab}">${{ dash: viewDashboard, rec: viewRecord, hist: viewHistory, tools: viewTools, set: viewSettings }[ui.tab]()}</div>`;
+  $('#saveBar').classList.toggle('hidden', ui.tab !== 'rec');
+  if (ui.tab === 'rec') { $('#saveBtn').textContent = db.entries[ui.recDate] ? 'อัปเดต' : 'บันทึก'; updateSummary(); }
+  if (ui.tab === 'dash') drawCharts();
+  fitText(); tidySeparators();
+  if (!keepScroll) window.scrollTo(0, 0);
+}
+async function discardOK() {
+  if (!ui.dirty) return true;
+  return await ask({ title: 'ยังไม่ได้บันทึก', body: 'รายการที่กรอกไว้จะหายไป ต้องการทิ้งใช่ไหม', buttons: [{ label: 'ทิ้งการแก้ไข', value: true, cls: DANGER }, { label: 'กลับไปกรอกต่อ', value: false }] }) === true;
+}
+async function setRecDate(d) {
+  if (!d || !validDate(d) || d === ui.recDate) { render(true); return; }
+  if (!(await discardOK())) { render(true); return; }
+  ui.recDate = d; ui.draft = null; render(true);
+}
+
+/* ---------- ส่งออก / นำเข้า ---------- */
+function download(name, mime, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+const sortedEntries = () => Object.values(db.entries).sort((a, b) => a.date < b.date ? -1 : 1);
+
+function exportCsv() {
+  const s = db.settings, q = v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v, f2 = n => (Math.round(n * 100) / 100).toFixed(2);
+  const head = ['วัน', 'วันที่', 'เดือน', 'ปี', 'สัปดาห์', ...APP_FIELDS.map(k => FIELD_LABEL[k]), ...INC_APPS.map(a => `อินเซนทีฟ ${FIELD_LABEL[a]} (ก่อนหัก)`), ...EXTRA_FIELDS.map(k => FIELD_LABEL[k]), 'ชั่วโมงวิ่งรถ',
+    'โหมดเชื้อเพลิง', 'เชื้อเพลิง ช่อง 1 (บาท)', 'เชื้อเพลิง ช่อง 2 (บาท)', 'รายจ่ายคงที่', 'ค่าใช้จ่ายอื่นๆ (เดิม)', ...OTHER_DEFS.map(d => d.label), 'เรตค่าเสื่อม (บาท/กม.)', 'ค่าเสื่อมรถ', 'จำนวนเที่ยว', 'Kilo', 'รายได้/กิโล', 'เชื้อเพลิง/กิโล', 'รวมเชื้อเพลิง',
+    'อินเซนทีฟ ยอดที่ถูกหัก', 'อินเซนทีฟสุทธิ', 'รวมได้ปัจจุบัน', 'ได้อื่นๆ+ทิป', 'รวมได้ทั้งหมด', 'รวมจ่าย', 'เหลือเน็ต'];
+  const rows = sortedEntries().map(e => {
+    const c = calc(e), d = parseISO(e.date);
+    return [TH_DAYS_S[d.getDay()], e.date, TH_MONTHS[d.getMonth()], d.getFullYear(), isoWeek(d).week, ...APP_FIELDS.map(k => e[k]), ...IN_FIELDS.map(k => e[k]), ...EXTRA_FIELDS.map(k => e[k]), e.hours,
+      fuelMode(e.fuelType || db.settings.fuelType).label, e.fuel1, e.fuel2, e.loan, e.otherExp, ...OTHER_FIELDS.map(k => e[k]), e.deprRate, f2(c.depr), e.trips, e.km, f2(c.perKm), f2(c.fuelPerKm), f2(c.fuelCost), f2(c.inDed), f2(c.inNet), f2(c.appIncome), f2(c.extra), f2(c.income), f2(c.expense), f2(c.net)].map(v => q(String(v)));
+  });
+  const csv = '\ufeff' + [head.map(q), ...rows].map(r => r.join(',')).join('\r\n'); // BOM ให้ Excel/Sheets อ่านภาษาไทยถูก
+  download(`บัญชีคนขับ-${todayISO()}.csv`, 'text/csv;charset=utf-8', csv);
+  toast(`ส่งออก ${rows.length} รายการแล้ว`);
+}
+function exportJson() {
+  download(`driver-ledger-${todayISO()}.json`, 'application/json', JSON.stringify({ app: 'driver-ledger', version: 1, exportedAt: new Date().toISOString(), settings: db.settings, entries: sortedEntries() }, null, 2));
+  toast('สำรองข้อมูลแล้ว');
+}
+async function importJson(file) {
+  try {
+    const data = JSON.parse(await file.text());
+    let raw = Array.isArray(data) ? data : data.entries;
+    if (raw && !Array.isArray(raw) && typeof raw === 'object') raw = Object.values(raw);
+    const clean = (raw || []).map(sanitize).filter(Boolean);
+    if (!clean.length) throw new Error('empty');
+    const choice = await ask({
+      title: `พบ ${clean.length} รายการในไฟล์`, body: 'จะรวมกับข้อมูลเดิม (วันที่ซ้ำใช้ข้อมูลจากไฟล์) หรือแทนที่ข้อมูลทั้งหมดในเครื่อง',
+      buttons: [{ label: 'รวมกับข้อมูลเดิม', value: 'merge', cls: PRIMARY }, { label: 'แทนที่ทั้งหมด (รวมการตั้งค่า)', value: 'replace', cls: DANGER }, { label: 'ยกเลิก', value: null }]
+    });
+    if (!choice) return;
+    if (choice === 'replace') {
+      db.entries = {};
+      if (data.settings && typeof data.settings === 'object') db.settings = { ...DEFAULTS, ...data.settings };
+    }
+    clean.forEach(e => db.entries[e.date] = e);
+    if (choice === 'replace') { migrateIncome(data.settings && data.settings.incomeSchema); migrateIncentive(data.settings || {}); migrateDaily(data.settings || {}); migrateFixed(data.settings || {}); migrateGoal(); }
+    else { // รายการจากไฟล์ที่ยังไม่ล็อกค่า: ล็อกด้วยการตั้งค่าปัจจุบัน
+      const fs = data.settings || {}, r1 = fs.fuel1Rate === undefined ? 1 : num(fs.fuel1Rate), r2 = fs.fuel2Rate === undefined ? 1 : num(fs.fuel2Rate);
+      clean.forEach(e => { if (!e.rates) e.rates = Object.fromEntries(INC_APPS.map(a => [a, rateOf(a)])); if (!e.fuelType) { e.fuel1 *= r1; e.fuel2 *= r2; e.fuelType = 'legacy'; } });
+      // เปิดช่องที่ไฟล์มีข้อมูล
+      INCOME_FIELDS.forEach(k => { if (clean.some(e => e[k] > 0)) db.settings['show_' + k] = true; });
+      INC_APPS.forEach(a => { if (clean.some(e => e[inKey(a)] > 0)) db.settings['inc_' + a] = true; });
+    }
+    save(); ui.draft = null; render(true); toast(`นำเข้า ${clean.length} รายการแล้ว`);
+  } catch (err) {
+    toast('อ่านไฟล์ไม่ได้ ต้องเป็นไฟล์ .json ที่สำรองจากแอปนี้', { err: true });
+  }
+}
+
+/* ---------- เหตุการณ์ ---------- */
+const actions = {
+  async tab(b) {
+    if (ui.tab === 'rec' && b.dataset.tab !== 'rec') { /* ร่างยังเก็บไว้ ไม่หายเมื่อสลับแท็บ */ }
+    ui.tab = b.dataset.tab; render();
+  },
+  monthPrev() { const { y, m } = ui.month; ui.month = m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }; render(true); },
+  monthNext() { const { y, m } = ui.month; ui.month = m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }; render(true); },
+  monthNow() { ui.month = { y: now0.getFullYear(), m: now0.getMonth() }; render(true); },
+  dayPrev() { const d = parseISO(ui.recDate); d.setDate(d.getDate() - 1); setRecDate(iso(d)); },
+  dayNext() { const d = parseISO(ui.recDate); d.setDate(d.getDate() + 1); setRecDate(iso(d)); },
+  save() {
+    const ex = db.entries[ui.recDate];
+    const e = sanitize(applyHidden(deriveRoad({ ...ui.draft, date: ui.recDate }))); // ล็อกชั่วโมง/กม./เรตค่าเสื่อมของวันนั้น
+    e.rates = Object.fromEntries(INC_APPS.map(a => [a, ex && ex.rates && ex.rates[a] !== undefined ? ex.rates[a] : rateOf(a)])); // วันที่บันทึกแล้วคงค่าเดิม
+    e.fuelType = (ex && ex.fuelType) || db.settings.fuelType;
+    if (ex) { if (ex.fixed) e.fixed = { ...ex.fixed }; else delete e.fixed; e.loan = ex.loan; } // รายจ่ายคงที่ของวันที่บันทึกแล้ว: คงยอดเดิม
+    else { e.fixed = fixedFor(e.date); e.loan = r2(fixedSum(e.fixed)); } // วันใหม่: ล็อกยอดหัก ณ ตอนบันทึก
+    const c = calc(e);
+    if (!isWorkDay(e, c) && e.loan === 0) { toast('ยังไม่ได้กรอกตัวเลขเลย', { err: true }); return; }
+    const was = !!db.entries[e.date];
+    db.entries[e.date] = e; save(); ui.dirty = false; ui.draft = null; render(true);
+    toast(`${was ? 'อัปเดต' : 'บันทึก'}วันที่ ${parseISO(e.date).getDate()} ${TH_MON_S[parseISO(e.date).getMonth()]} แล้ว · เหลือ ${baht(c.net)}`);
+  },
+  async delCurrent() { await deleteEntry(ui.recDate); },
+  async histEdit(b) {
+    if (ui.tab === 'rec' && !(await discardOK())) return;
+    ui.recDate = b.dataset.date; ui.draft = null; ui.tab = 'rec'; render();
+  },
+  async histDel(b) { await deleteEntry(b.dataset.date); },
+  theme(b) { setTheme(b.dataset.v); },
+  /* สลับแสดง/ไม่แสดงการ์ดหรือช่องในหน้าบันทึกรายการ */
+  toggleShow(b) {
+    const k = b.dataset.key; if (!(k in DEFAULTS)) return;
+    const turningOff = db.settings[k] !== false;
+    if (turningOff && k.startsWith('show_') && INCOME_FIELDS.filter(f => db.settings['show_' + f] !== false).length <= 1) {
+      toast('ต้องเปิดไว้อย่างน้อย 1 รายการ', { err: true }); return;
+    }
+    if (turningOff && k.startsWith('inc_') && INC_APPS.filter(a => db.settings['inc_' + a] !== false).length <= 1) {
+      toast('ต้องเปิดอินเซนทีฟไว้อย่างน้อย 1 แอป', { err: true }); return;
+    }
+    if (turningOff && (k === 'roadOn' || k === 'road_km') && db.settings.oth_depr) {
+      toast('ต้องปิดค่าเสื่อมรถก่อน จึงจะปิดส่วนระยะทางได้', { err: true }); return;
+    }
+    db.settings[k] = !turningOff;
+    if (k === 'oth_depr' && !turningOff) { db.settings.roadOn = true; db.settings.road_km = true; } // ค่าเสื่อมรถต้องใช้ระยะทาง
+    save();
+    applyHidden(ui.draft); const y = window.scrollY; render(true); if (ui.tab === 'tools') window.scrollTo(0, y);
+  },
+  /* พับ/กางการ์ด (ไม่วาดหน้าใหม่) */
+  collapse(b) {
+    const id = b.dataset.id, body = document.getElementById(`card-${id}-b`); if (!body) return;
+    const nowCollapsed = !body.hidden; body.hidden = nowCollapsed; b.setAttribute('aria-expanded', String(!nowCollapsed));
+    if (nowCollapsed) uiPrefs.collapsed[id] = true; else delete uiPrefs.collapsed[id];
+    saveUiPrefs();
+  },
+  /* เลือกโหมดเชื้อเพลิง: เลื่อนไฮไลต์ด้วย CSS ไม่วาดหน้าใหม่ */
+  fuelMode(b) {
+    const v = b.dataset.v; if (!FUEL_MODES[v]) return;
+    db.settings.fuelType = v; save();
+    try { localStorage.setItem(FUEL_KEY, v); } catch (err) {}
+    const ctl = b.closest('.seg-ctl'); ctl.style.setProperty('--i', FUEL_ORDER.indexOf(v));
+    ctl.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    const sl = $('#fuelSlots'); if (sl) sl.textContent = FUEL_MODES[v].slots.join(' · ');
+  },
+  /* รายจ่ายคงที่: สวิตช์เปิด-ปิดของหัวข้อ (ไม่วาดหน้าใหม่) */
+  fxToggle(b) {
+    const it = db.settings.fixed.find(x => x.id === b.dataset.id); if (!it) return;
+    it.on = !it.on; save();
+    b.setAttribute('aria-checked', String(it.on)); b.querySelector('.switch').classList.toggle('on', it.on);
+    const box = $('#fx-' + it.id); box.classList.toggle('fx-off', !it.on);
+    const bd = box.querySelector('.fx-body'); if (bd) bd.hidden = !it.on;
+    fxRefresh(it.id);
+  },
+  /* รายจ่ายคงที่: เลือกวันหมดอายุด้วยปฏิทินธีมแอป (รีเซ็ต = เว้นว่าง) */
+  async fxDate(b) {
+    const it = db.settings.fixed.find(x => x.id === b.dataset.id); if (!it) return;
+    const slot = b.dataset.slot, tgt = slot !== undefined ? it.slots[+slot] : it;
+    const v = await pickDate({ value: tgt.expiry, title: `วันหมดอายุ · ${fixedLabel(it.id)}${slot !== undefined ? ` ก้อนที่ ${+slot + 1}` : ''}` });
+    if (v === null) return;
+    tgt.expiry = validDate(v) ? v : ''; save();
+    const y = window.scrollY; render(true); window.scrollTo(0, y);
+    document.querySelector(`[data-act=fxDate][data-id="${it.id}"]${slot !== undefined ? `[data-slot="${slot}"]` : ':not([data-slot])'}`)?.focus({ preventScroll: true });
+  },
+  /* รายจ่ายคงที่: เลือกรอบ รายวัน/รายอาทิตย์/รายเดือน (แถบเลื่อนไฮไลต์) */
+  fxPeriod(b) {
+    const it = db.settings.fixed.find(x => x.id === b.dataset.id); if (!it || !PERIODS.some(([v]) => v === b.dataset.v)) return;
+    it.period = b.dataset.v; save();
+    const ctl = b.closest('.seg-ctl'); ctl.style.setProperty('--i', PERIODS.findIndex(([v]) => v === it.period));
+    ctl.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    fxRefresh(it.id);
+  },
+  /* แถบเลื่อนเลือกรูปแบบ (สถิติบนท้องถนน) */
+  segSet(b) {
+    const k = b.dataset.key; if (!['hoursMode', 'kmMode', 'tripsMode', 'shifts', 'goalPeriod'].includes(k)) return;
+    const v = k === 'shifts' ? Math.min(3, Math.max(1, +b.dataset.v || 1)) : b.dataset.v;
+    if (k === 'goalPeriod') { if (!(v in GOAL_PER_YEAR)) return; db.settings.goalAmount = Math.round(goalFor(v)); } // แปลงยอดให้เท่ากับเป้าเดิม
+    db.settings[k] = v;
+    if (k === 'goalPeriod') db.settings.monthlyGoal = r2(goalFor('month'));
+    save();
+    const ctl = b.closest('.seg-ctl'), all = [...ctl.querySelectorAll('[role=radio]')];
+    ctl.style.setProperty('--i', all.indexOf(b)); all.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    setTimeout(() => { const y = window.scrollY; render(true); window.scrollTo(0, y); }, 300);
+  },
+  /* เลือกเวลาเริ่ม/จบของกะ ด้วยป็อปอัปธีมแอป */
+  async pickTime(b) {
+    const x = ui.draft && ui.draft.shifts[+b.dataset.sh]; if (!x) return;
+    const f = b.dataset.f, v = await pickTimeDlg({ value: x[f], title: `${f === 'tStart' ? 'เวลาเริ่ม' : 'เวลาจบ'}${ui.draft.shiftN > 1 ? ` · กะที่ ${+b.dataset.sh + 1}` : ''}` });
+    if (v === null) return;
+    x[f] = v; ui.dirty = true; deriveRoad(ui.draft);
+    const y = window.scrollY; render(true); window.scrollTo(0, y);
+    document.querySelector(`[data-act=pickTime][data-sh="${b.dataset.sh}"][data-f="${f}"]`)?.focus({ preventScroll: true });
+  },
+  /* เลือกเวลาพักของกะ */
+  async pickBreak(b) {
+    const x = ui.draft && ui.draft.shifts[+b.dataset.sh]; if (!x) return;
+    const v = await pickBreakDlg({ value: x.brk || 0, title: `เวลาพัก${ui.draft.shiftN > 1 ? ` · กะที่ ${+b.dataset.sh + 1}` : ''}` });
+    if (v === null) return;
+    x.brk = Math.min(120, Math.max(0, v)); ui.dirty = true; deriveRoad(ui.draft);
+    const y = window.scrollY; render(true); window.scrollTo(0, y);
+    document.querySelector(`[data-act=pickBreak][data-sh="${b.dataset.sh}"]`)?.focus({ preventScroll: true });
+  },
+  /* ปุ่มนับเที่ยว −2 / −1 / +1 / +2 (ไม่ติดลบ) */
+  tripStep(b) {
+    ui.draft.trips = Math.max(0, (ui.draft.trips || 0) + +b.dataset.v); ui.dirty = true; updateSummary();
+  },
+  /* ปุ่มลัดไปการ์ดในหน้าอื่น */
+  goCard(b) {
+    ui.tab = b.dataset.tab; render();
+    const el = document.getElementById('card-' + b.dataset.target);
+    if (!el) { toast('การ์ดนี้ถูกซ่อนอยู่ เปิดแสดงได้ที่หน้าเครื่องมือ'); return; }
+    const body = document.getElementById(`card-${b.dataset.target}-b`);
+    if (body && body.hidden) { body.hidden = false; delete uiPrefs.collapsed[b.dataset.target]; saveUiPrefs(); el.querySelector('[data-act=collapse]')?.setAttribute('aria-expanded', 'true'); }
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.classList.remove('card-flash'); void el.offsetWidth; el.classList.add('card-flash');
+  },
+  fontSize(b) { setFontSize(b.dataset.v); },
+  basis(b) { db.settings.goalBasis = b.dataset.v; save(); render(true); },
+  exportCsv, exportJson,
+  importJson() { $('#importFile').click(); },
+  async clearAll() {
+    const ok = await ask({ title: 'ลบข้อมูลทั้งหมด?', body: `จะลบ ${Object.keys(db.entries).length} รายการในเครื่องนี้ · กดกู้คืนได้ภายใน 10 วินาที หลังจากนั้นลบถาวร แนะนำให้สำรองข้อมูลก่อน`,
+      buttons: [{ label: 'ลบทั้งหมด', value: true, cls: DANGER }, { label: 'ยกเลิก', value: false }] });
+    if (!ok) return;
+    const until = Date.now() + UNDO_MS, keep = db.entries;
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify({ until, entries: keep })); } catch (err) { pendingMem = { until, entries: keep }; } // พักข้อมูลไว้ก่อนลบถาวร
+    db.entries = {}; ui.draft = null; save(); render(true);
+    startUndo(until);
+  },
+  undoClear() { undoClear(); },
+  async install() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; render(true); }
+};
+async function deleteEntry(date) {
+  const dt = parseISO(date);
+  const ok = await ask({ title: `ลบรายการวันที่ ${dt.getDate()} ${TH_MONTHS[dt.getMonth()]}?`, body: 'กดลบแล้วยังกด "เลิกลบ" กู้คืนได้ช่วงสั้นๆ',
+    buttons: [{ label: 'ลบรายการ', value: true, cls: DANGER }, { label: 'ยกเลิก', value: false }] });
+  if (!ok) return;
+  const backup = db.entries[date];
+  delete db.entries[date]; save(); if (ui.recDate === date) ui.draft = null; render(true);
+  toast('ลบรายการแล้ว', { action: { label: 'เลิกลบ', fn: () => { db.entries[date] = backup; save(); ui.draft = null; render(true); } } });
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]');
+  if (b && actions[b.dataset.act]) actions[b.dataset.act](b, ev);
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.k) { // ช่องกรอกรายการ
+    const clean = t.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+    if (clean !== t.value) t.value = clean;
+    ui.draft[t.dataset.k] = num(clean); ui.dirty = true;
+    if (t.dataset.k === 'odoStart') ui.draft._odoTouched = true;
+    updateSummary();
+  } else if (t.dataset.sh !== undefined && ui.draft) { // ชั่วโมงทำงานรายกะ
+    const x = ui.draft.shifts[+t.dataset.sh], f = t.dataset.f; if (!x) return;
+    if (f === 'brk') x.brk = Math.min(120, num(t.value));
+    else {
+      let v = t.value.replace(/[^0-9]/g, '');
+      if (f === 'M' && +v > 59) v = '59'; if (f === 'H' && +v > 24) v = '24';
+      if (v !== t.value) t.value = v;
+      const tm = Math.round((x.hours || 0) * 60), H = f === 'H' ? +v || 0 : Math.floor(tm / 60), M = f === 'M' ? +v || 0 : tm % 60;
+      x.hours = Math.min(24, H + M / 60); ui.draft._hEdit = true;
+    }
+    ui.dirty = true; updateSummary();
+  } else if (t.dataset.fx) { // รายจ่ายคงที่
+    const it = db.settings.fixed.find(x => x.id === t.dataset.fx); if (!it) return;
+    if (t.dataset.f === 'expiry') { it.expiry = validDate(t.value) ? t.value : ''; }
+    else {
+      const clean = t.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'); if (clean !== t.value) t.value = clean;
+      if (t.dataset.f === 'slot') it.slots[+t.dataset.slot].amount = num(clean); else it.amount = num(clean);
+    }
+    save(); fxRefresh(it.id);
+  } else if (t.dataset.s) { // ช่องตั้งค่า
+    const k = t.dataset.s, textKeys = ['fuel1Name', 'fuel1Unit', 'fuel2Name', 'fuel2Unit'];
+    if (textKeys.includes(k)) db.settings[k] = t.value.trim().slice(0, 20) || DEFAULTS[k];
+    else {
+      let v = num(t.value.replace(/[^0-9.]/g, '')); if (k.startsWith('rate_')) v = Math.min(100, v);
+      db.settings[k] = v;
+      if (k === 'goalAmount') { db.settings.monthlyGoal = r2(goalFor('month')); GOAL_PERIODS.forEach(([p]) => { const g = $('#goalEq-' + p); if (g) g.textContent = baht(Math.round(goalFor(p))); }); }
+    }
+    save();
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.id === 'recDate') setRecDate(t.value);
+  if (t.id === 'histSel') { ui.hist = t.value; render(true); }
+  if (t.dataset.s && ui.tab === 'tools') { const y = window.scrollY; render(true); window.scrollTo(0, y); } // อัปเดตป้ายหน่วย
+  if (t.id === 'importFile' && t.files[0]) { importJson(t.files[0]); t.value = ''; }
+});
+document.addEventListener('focusin', ev => { if (ev.target.dataset && (ev.target.dataset.k || (ev.target.dataset.fx && ev.target.dataset.f !== 'expiry'))) setTimeout(() => ev.target.select && ev.target.select(), 0); });
+
+/* ---------- สไลด์ลงเพื่อรีเฟรช (Pull-to-Refresh) ----------
+   อยู่บนสุดของหน้า (scrollY <= 0) แล้วลากนิ้วลงเกินระยะ → แสดงตัวบ่งชี้ แล้วโหลดหน้าใหม่ (เปิดที่หน้าแรกเสมอ) */
+const PTR_TRIGGER = 80; // ระยะที่ต้องลาก (px หลังหน่วง)
+const ptr = { y0: null, x0: 0, dist: 0, busy: false };
+function ptrShow(d, state) {
+  const el = $('#ptr'), icon = $('#ptrIcon'), txt = $('#ptrText');
+  el.style.transform = `translateY(${d > 0 ? Math.min(d, PTR_TRIGGER) - 16 : -64}px)`;
+  el.style.opacity = d > 0 ? Math.min(1, d / PTR_TRIGGER + .2) : 0;
+  icon.classList.toggle('ptr-spin', state === 'busy');
+  icon.style.transform = state === 'busy' ? '' : `rotate(${Math.min(d, PTR_TRIGGER) / PTR_TRIGGER * 270}deg)`;
+  txt.textContent = state === 'busy' ? 'กำลังรีเฟรช…' : d >= PTR_TRIGGER ? 'ปล่อยเพื่อรีเฟรช' : 'ดึงลงเพื่อรีเฟรช';
+}
+async function refreshApp() {
+  if (ptr.busy) return;
+  if (!(await discardOK())) { ptrShow(0); return; } // มีรายการที่ยังไม่บันทึก: ถามก่อน
+  ptr.busy = true; ptrShow(PTR_TRIGGER, 'busy');
+  try { if (swReg) await Promise.race([swReg.update(), new Promise(r => setTimeout(r, 1500))]); } catch (err) {}
+  location.reload();
+}
+document.addEventListener('touchstart', e => {
+  ptr.y0 = null;
+  if (ptr.busy || e.touches.length !== 1 || window.scrollY > 0 || !$('#modal').classList.contains('hidden')) return;
+  ptr.y0 = e.touches[0].clientY; ptr.x0 = e.touches[0].clientX; ptr.dist = 0;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (ptr.y0 === null) return;
+  const dy = e.touches[0].clientY - ptr.y0, dx = Math.abs(e.touches[0].clientX - ptr.x0);
+  if (dy <= 0 || window.scrollY > 0 || (ptr.dist === 0 && dx > dy)) { if (ptr.dist) { ptr.dist = 0; ptrShow(0); } ptr.y0 = dy <= 0 ? ptr.y0 : null; return; }
+  ptr.dist = dy * 0.5; // หน่วงให้รู้สึกเป็นธรรมชาติ
+  $('#ptr').classList.add('dragging'); ptrShow(ptr.dist);
+  if (e.cancelable) e.preventDefault(); // กันหน้าเด้ง/รีเฟรชซ้อนของเบราว์เซอร์
+}, { passive: false });
+const ptrEnd = () => {
+  if (ptr.y0 === null) return;
+  $('#ptr').classList.remove('dragging');
+  const go = ptr.dist >= PTR_TRIGGER; ptr.y0 = null; ptr.dist = 0;
+  if (go) refreshApp(); else ptrShow(0);
+};
+document.addEventListener('touchend', ptrEnd);
+document.addEventListener('touchcancel', ptrEnd);
+
+/* ---------- PWA ----------
+   ชื่อและไอคอนมาจาก manifest.json + SharkDrive.png (ลิงก์อยู่ใน <head>) ส่วน sw.js ใช้เปิดออฟไลน์
+   เมื่อ sw.js มีเวอร์ชันใหม่: ตัวใหม่ skipWaiting + ล้างแคชเก่าเอง แล้วหน้านี้โหลดใหม่ให้อัตโนมัติ */
+let swReg = null;
+function setupPWA() {
+  try {
+    if (!/^https?:$/.test(location.protocol) || !('serviceWorker' in navigator)) return;
+    const sw = navigator.serviceWorker, hadController = !!sw.controller;
+    let reloading = false;
+    sw.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return; // ติดตั้งครั้งแรก ไม่ต้องโหลดซ้ำ
+      if (ui.dirty) { toast('มีเวอร์ชันใหม่ของแอป', { action: { label: 'รีเฟรช', fn: () => refreshApp() } }); return; }
+      reloading = true; location.reload();
+    });
+    sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      swReg = reg;
+      const skip = w => w && w.postMessage({ type: 'SKIP_WAITING' });
+      skip(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') skip(w); });
+      });
+      reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  } catch (err) { /* ส่วนเสริม ไม่กระทบการทำงานหลัก */ }
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (ui.tab === 'set') render(true); });
+
+/* ---------- เริ่มทำงาน ---------- */
+/* เปิดแอปหรือรีเฟรชเสร็จ → กลับหน้าแรก (Dashboard) บนสุดเสมอ ไม่คืนตำแหน่งเลื่อนเดิม */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+ui.tab = 'dash';
+window.addEventListener('pageshow', e => { if (e.persisted && ui.tab !== 'dash' && !ui.dirty) { ui.tab = 'dash'; render(); } });
+applyTheme();
+scheduleAutoTheme();
+applyFontSize();
+load();
+if (!Array.isArray(db.settings.fixed)) normalizeFixed(); // ติดตั้งใหม่: สร้างรายการรายจ่ายคงที่เริ่มต้น
+migrateGoal();
+{ const p = readPending(); if (p && p.until > Date.now()) startUndo(p.until); else if (p) dropPending(); } // รีเฟรชระหว่างนับถอยหลัง: แสดงแถบกู้คืนต่อ
+try { localStorage.setItem(FUEL_KEY, db.settings.fuelType); } catch (err) {} // ค่ากลางประเภทเชื้อเพลิง
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+renderFooter();
+render();
+window.scrollTo(0, 0);
+setupPWA();
+</script>
+</body>
+</html>
