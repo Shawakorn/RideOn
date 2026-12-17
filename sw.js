@@ -1,10 +1,12 @@
 // Service worker เสริม (ไม่บังคับ) — วางไว้โฟลเดอร์เดียวกับ index.html เพื่อให้เปิดแอปได้แม้ไม่มีสัญญาณ
-const CACHE = 'driver-ledger-v1';
+const CACHE = 'driver-ledger-1.2.0';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
 ));
 self.addEventListener('fetch', e => {
+    const url = new URL(e.request.url);
+  if (url.pathname.startsWith('/api/') || url.origin !== location.origin) return;
   if (e.request.method !== 'GET') return;
   e.respondWith(
     fetch(e.request).then(res => {                       // ออนไลน์: ใช้ของใหม่แล้วเก็บสำเนาไว้
