@@ -6,16 +6,16 @@ compatibility_date = "2025-06-01"
 # เสิร์ฟ index.html / manifest.json / sw.js / SharkDrive.png จากโฟลเดอร์ public
 # (ถ้าโฮสต์หน้าแอปที่ GitHub Pages ให้ลบส่วน [assets] นี้ออก Worker จะทำแค่ /api/*)
 [assets]
-directory = "./public"
+directory = "."
 binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "rideon-db"
-database_id = "ใส่ database_id ที่ได้จากคำสั่ง wrangler d1 create"
+database_id = "4668b010-e876-4fbb-94b8-99b446e8c32d"
 
 [vars]
-GOOGLE_CLIENT_ID = "ใส่-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_ID = "213250659293-qqpgsrinn523rvqpggkphsmq2ia7n160.apps.googleusercontent.com"
 # origin ของหน้าแอปทุกที่ที่เปิดใช้ คั่นด้วย , (ไม่มี / ท้าย)
 ALLOWED_ORIGINS = "https://rideon.rideon-drivo.workers.dev"
 APP_URL = "https://rideon.rideon-drivo.workers.dev/"
