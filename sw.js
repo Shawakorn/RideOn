@@ -1,5 +1,5 @@
 // Service worker เสริม (ไม่บังคับ) — วางไว้โฟลเดอร์เดียวกับ index.html เพื่อให้เปิดแอปได้แม้ไม่มีสัญญาณ
-const CACHE = 'driver-ledger-1.2.0';
+const CACHE = 'driver-ledger-1.3.0';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
