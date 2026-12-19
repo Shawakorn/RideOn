@@ -1,0 +1,8 @@
+.git
+.github
+.assetsignore
+.gitignore
+worker.js
+wrangler.toml
+*.sql
+*.md
