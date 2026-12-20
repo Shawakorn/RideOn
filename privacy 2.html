@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>นโยบายความเป็นส่วนตัว — RideOn</title>
+<link rel="canonical" href="https://rideonth.app/privacy.html">
+<meta name="description" content="นโยบายความเป็นส่วนตัวของ RideOn — Drive Track Earn: ข้อมูลที่เก็บ วิธีใช้ การซิงค์ผ่าน Cloudflare D1 การชำระเงินและการตรวจสลิป และสิทธิของเจ้าของข้อมูลตาม PDPA">
+<meta name="theme-color" content="#121817">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="RideOn">
+<meta property="og:title" content="นโยบายความเป็นส่วนตัว — RideOn">
+<meta property="og:url" content="https://rideonth.app/privacy.html">
+<meta property="og:image" content="https://rideonth.app/SharkDrive.png">
+<link rel="icon" type="image/png" href="/SharkDrive.png">
+<script>
+  /* ใช้ธีมเดียวกับแอป (driver-ledger:theme) · ค่าเริ่มต้น = มืด */
+  (function () { var t = 'dark'; try { var p = localStorage.getItem('driver-ledger:theme');
+    if (p === 'light') t = 'light';
+    else if (p === 'auto') { var h = new Date().getHours(); t = h >= 6 && h < 18 ? 'light' : 'dark'; }
+    else if (p === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+  :root, [data-theme=dark] {
+    --bg: #121817; --panel: #1B2321; --panel2: #252F2C; --line: #3A4844; --text: #ECF1EE; --mute: #98A6A1;
+    --gold: #EAB308; --gold-text: #F5C542; --gold-soft: rgba(234, 179, 8, .12); --link: #F5C542;
+  }
+  [data-theme=light] {
+    --bg: #F6F7F4; --panel: #FFFFFF; --panel2: #EDF1ED; --line: #D4DDD7; --text: #16221E; --mute: #586861;
+    --gold: #D19A00; --gold-text: #8A6400; --gold-soft: rgba(209, 154, 0, .12); --link: #8A6400;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.75 "LINE Seed Sans TH", system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  a { color: var(--link); text-underline-offset: 3px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; text-decoration: none;
+    background: var(--gold); color: #1A1406; font-weight: 700; white-space: nowrap; }
+  .back:active { transform: scale(.97); }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; color: var(--mute); font-size: .875rem; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; }
+  header.hero { padding: 28px 0 8px; }
+  h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; }
+  h1 span { color: var(--gold-text); }
+  .meta { margin-top: 6px; color: var(--mute); font-size: .9rem; }
+  .summary { margin: 20px 0 8px; padding: 16px; border-radius: 20px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+  .summary b { color: var(--gold-text); }
+  .summary ul { margin: 8px 0 0; padding-left: 1.2em; }
+  nav.toc { margin: 16px 0; padding: 14px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); font-size: .95rem; }
+  nav.toc ol { margin: 6px 0 0; padding-left: 1.4em; columns: 2 240px; column-gap: 24px; }
+  nav.toc a { text-decoration: none; }
+  section { margin-top: 16px; padding: 18px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); scroll-margin-top: 76px; }
+  h2 { margin: 0 0 8px; font-size: 1.15rem; line-height: 1.4; display: flex; gap: 10px; align-items: baseline; }
+  h2 .n { flex: none; display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.8rem; border-radius: 9px; background: var(--gold-soft); color: var(--gold-text); font-size: .95rem; }
+  h3 { margin: 14px 0 4px; font-size: 1rem; color: var(--gold-text); }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 1.25em; }
+  li { margin: 3px 0; }
+  .muted { color: var(--mute); font-size: .92rem; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .8rem; color: var(--mute); vertical-align: 1px; }
+  .note { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel2); font-size: .92rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .92rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 600; width: 34%; }
+  .contact { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+  .mail { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); text-decoration: none; font-weight: 700; word-break: break-all; }
+  footer { margin-top: 28px; text-align: center; color: var(--mute); font-size: .85rem; }
+  footer .back { margin-bottom: 12px; }
+  @media (max-width: 420px) { h1 { font-size: 1.5rem; } .brand span { display: none; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="back" href="/">← กลับหน้าหลัก</a>
+  <div class="brand"><img src="/SharkDrive.png" alt=""><span>RideOn — Drive Track Earn</span></div>
+</div></div>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>นโยบาย<span>ความเป็นส่วนตัว</span></h1>
+    <div class="meta">RideOn v2.1.1 · มีผลตั้งแต่ 21 ธันวาคม 2569 · ปรับปรุงล่าสุด 21 ธันวาคม 2569</div>
+  </header>
+
+  <div class="summary">
+    <b>สรุปสั้น ๆ</b>
+    <ul>
+      <li>ใช้แบบไม่เข้าสู่ระบบ ข้อมูลทั้งหมดอยู่ในเครื่องของคุณเท่านั้น</li>
+      <li>เข้าสู่ระบบด้วย Google เพื่อซิงค์ข้ามเครื่อง ข้อมูลจะเก็บบน Cloudflare D1 ภายใต้บัญชีของคุณ</li>
+      <li>เราไม่ขาย ไม่ให้เช่า และไม่นำข้อมูลของคุณไปใช้ทำโฆษณา</li>
+      <li>ตารางอันดับไม่แสดงรายได้หรืออีเมล และคุณซ่อนตัวเองจากตารางได้</li>
+      <li>เมื่อซื้อแรงก์หรือร่วมสนับสนุน รูปสลิปจะถูกส่งไปตรวจที่ SlipOK โดยตรง และเราไม่เก็บรูปสลิปไว้บนเซิร์ฟเวอร์ เก็บไว้เฉพาะผลการตรวจที่ใช้ยืนยันคำสั่งซื้อ</li>
+      <li>ดาวน์โหลดข้อมูลหรือขอลบบัญชีได้ด้วยตัวเองในแอป หรือส่งคำขอผ่านแบบฟอร์มติดต่อนักพัฒนา</li>
+    </ul>
+  </div>
+
+  <nav class="toc" aria-label="สารบัญ">
+    <b>สารบัญ</b>
+    <ol>
+      <li><a href="#who">ผู้ดูแลข้อมูล</a></li>
+      <li><a href="#local">ข้อมูลบนเครื่อง (ผู้ใช้ทั่วไป/Guest)</a></li>
+      <li><a href="#google">เข้าสู่ระบบด้วย Google</a></li>
+      <li><a href="#sync">ข้อมูลที่ซิงค์ขึ้น Cloud</a></li>
+      <li><a href="#stats">สถิติ แรงก์ ดาว และ Gold</a></li>
+      <li><a href="#board">ข้อมูลที่ผู้ใช้อื่นเห็นได้</a></li>
+      <li><a href="#slip">การชำระเงินและสลิปโอนเงิน</a></li>
+      <li><a href="#share">การเปิดเผยข้อมูล</a></li>
+      <li><a href="#keep">ระยะเวลาเก็บและความปลอดภัย</a></li>
+      <li><a href="#rights">สิทธิของคุณตาม PDPA</a></li>
+      <li><a href="#change">การเปลี่ยนแปลงนโยบาย</a></li>
+      <li><a href="#contact">ติดต่อนักพัฒนา</a></li>
+    </ol>
+  </nav>
+
+  <section id="who">
+    <h2><span class="n">1</span>ผู้ดูแลข้อมูล</h2>
+    <p>RideOn (“แอป”, “เรา”) เป็นเว็บแอปสำหรับคนขับรถรับจ้างและไรเดอร์ ใช้บันทึกรายได้ รายจ่าย และสถิติการวิ่งงาน ให้บริการที่ <a href="https://rideonth.app/">https://rideonth.app</a></p>
+    <p>นักพัฒนา RideOn เป็นผู้ควบคุมข้อมูลส่วนบุคคลตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) ติดต่อได้ผ่าน<a href="#contact">แบบฟอร์มติดต่อนักพัฒนา</a></p>
+  </section>
+
+  <section id="local">
+    <h2><span class="n">2</span>ข้อมูลบนเครื่อง (ใช้งานออฟไลน์/ไม่เข้าสู่ระบบ)</h2>
+    <p>ถ้าคุณใช้แอปโดยไม่เข้าสู่ระบบ ข้อมูลทั้งหมดจะเก็บใน <b>localStorage</b> ของเบราว์เซอร์บนเครื่องนั้นเท่านั้น และไม่ถูกส่งมาที่เซิร์ฟเวอร์ของเรา ได้แก่</p>
+    <ul>
+      <li>รายการรายวัน: รายได้แยกตามแอป อินเซนทีฟ ค่าใช้จ่าย ระยะทาง ชั่วโมงทำงาน จำนวนเที่ยว เลขไมล์ เวลาเริ่ม-เลิก และวันหยุดพักรถ</li>
+      <li>การตั้งค่า: เป้าหมายรายได้ รายจ่ายคงที่ ประเภทเชื้อเพลิง และเรตหักของแต่ละแอป</li>
+      <li>โปรไฟล์ที่ตั้งเอง: ฉายา รถที่ใช้ และรูปโปรไฟล์ (บีบอัดไว้ในเครื่อง)</li>
+      <li>ข้อมูลเฉพาะเครื่อง: ธีม ขนาดตัวอักษร และการจัดหน้าจอ</li>
+    </ul>
+    <p>ข้อมูลนี้จะหายเมื่อคุณล้างข้อมูลเบราว์เซอร์ ลบแอป หรือเปลี่ยนเครื่อง เราจึงแนะนำให้สำรองเป็นไฟล์ .json หรือเข้าสู่ระบบเพื่อซิงค์</p>
+    <p class="muted">เพื่อให้เปิดแอปได้เร็วและใช้งานออฟไลน์ได้ เบราว์เซอร์จะแคชไฟล์ของแอป (หน้าเว็บ รูปไอคอน) ไว้ในเครื่อง แคชนี้ไม่มีข้อมูลรายได้ของคุณ</p>
+    <p class="muted">หน้าแอปโหลดไลบรารีสำหรับแสดงผลและกราฟจากเครือข่ายส่งไฟล์ (cdn.tailwindcss.com และ cdn.jsdelivr.net) ผู้ให้บริการเหล่านี้จะได้รับข้อมูลทางเทคนิคของคำขอ เช่น หมายเลข IP และชนิดเบราว์เซอร์ แต่จะไม่ได้รับข้อมูลที่คุณบันทึกในแอป</p>
+  </section>
+
+  <section id="google">
+    <h2><span class="n">3</span>เข้าสู่ระบบด้วย Google</h2>
+    <p>เมื่อคุณกด “เข้าสู่ระบบด้วย Google” แอปจะขอสิทธิ์พื้นฐานเพียง <span class="tag">openid</span> <span class="tag">email</span> <span class="tag">profile</span> และได้รับข้อมูลต่อไปนี้จาก Google</p>
+    <table>
+      <tr><th>รหัสบัญชี Google</th><td>ใช้ระบุตัวตนบัญชีของคุณในระบบ</td></tr>
+      <tr><th>อีเมล</th><td>ใช้ติดต่อ ยืนยันตัวตนเมื่อคุณขอใช้สิทธิ และให้ผู้ดูแลระบบค้นหาบัญชีเมื่อคุณติดต่อมา</td></tr>
+      <tr><th>ชื่อ</th><td>ใช้แสดงในการ์ดบัญชีของคุณ</td></tr>
+      <tr><th>รูปโปรไฟล์ Google</th><td>เก็บเป็นลิงก์ ใช้ประกอบข้อมูลบัญชี</td></tr>
+    </table>
+    <p class="note">แอป<b>ไม่เคย</b>ได้รับรหัสผ่าน Google ของคุณ และ<b>ไม่มีสิทธิ์</b>เข้าถึง Gmail, Google Drive, รายชื่อติดต่อ หรือข้อมูลอื่นในบัญชี Google การเข้าสู่ระบบใช้มาตรฐาน OAuth 2.0 แบบ PKCE</p>
+  </section>
+
+  <section id="sync">
+    <h2><span class="n">4</span>ข้อมูลที่ซิงค์ขึ้น Cloud (Cloudflare D1)</h2>
+    <p>หลังเข้าสู่ระบบ ข้อมูลในหัวข้อ 2 (ยกเว้นข้อมูลเฉพาะเครื่อง เช่น ธีมและขนาดตัวอักษร) จะซิงค์ไปเก็บในฐานข้อมูล <b>Cloudflare D1</b> (<code>rideon-db</code>) แยกตามบัญชีของคุณ เพื่อให้</p>
+    <ul>
+      <li>เปิดดูข้อมูลชุดเดียวกันได้หลายเครื่อง และกู้คืนได้เมื่อเปลี่ยนเครื่อง</li>
+      <li>รวมข้อมูลจากหลายเครื่องได้ถูกต้อง (ระบบเลือกข้อมูลที่แก้ไขล่าสุด และให้คุณเลือกเองเมื่อข้อมูลขัดกัน)</li>
+    </ul>
+    <p>ระบบบันทึกเวลาที่ซิงค์ล่าสุดและเวอร์ชันแอปไว้ด้วย เพื่อใช้ตรวจปัญหาการซิงค์ เซสชันการเข้าสู่ระบบเก็บเป็นโทเคนที่ลงลายมือชื่อไว้ในเครื่องของคุณ และจะถูกลบเมื่อออกจากระบบ</p>
+    <p class="muted">เมื่อออกจากระบบ ข้อมูลโปรไฟล์ที่ซิงค์จะถูกล้างออกจากเครื่องนั้น ส่วนรายการรายวันยังอยู่ในเครื่องตามเดิม</p>
+  </section>
+
+  <section id="stats">
+    <h2><span class="n">5</span>สถิติรอบวิ่ง รายรับ-รายจ่าย แรงก์ ดาว และ Gold</h2>
+    <ul>
+      <li><b>สถิติและรายรับ-รายจ่าย</b> ใช้คำนวณสรุปผล ค่าเฉลี่ย กราฟ และปฏิทินที่แสดงให้คุณเห็นเท่านั้น</li>
+      <li><b>แรงก์และดาว</b>: ระบบเก็บแรงก์ วันหมดอายุ ช่วงผ่อนผัน อายุสมาชิก Pro ต่อเนื่อง ดาวจากการต่ออายุ และดาวที่แลกซื้อ</li>
+      <li><b>Gold และวันบันทึกต่อเนื่อง (Streak)</b>: เซิร์ฟเวอร์นับจากวันที่มีการบันทึกและซิงค์ภายใน 3 วัน และเก็บสถิติรายเดือนและรายปี Gold เป็นแต้มที่ใช้ได้เฉพาะในแอป ไม่มีมูลค่าเป็นเงิน และแลกเป็นเงินสดไม่ได้</li>
+      <li><b>ประวัติร้านค้า</b>: รายการที่แลกด้วย Gold และจำนวน Gold ที่ใช้</li>
+      <li><b>คำสั่งซื้อ</b>: แพ็กเกจที่ซื้อ ยอดเงิน สถานะ และเวลา (รายละเอียดการตรวจสลิปอยู่ในหัวข้อ 7) ดูได้ที่เมนู ประวัติ → บิล</li>
+      <li><b>ข้อความ</b>: ประกาศจากผู้ดูแลระบบ การแจ้งเตือนอัตโนมัติ และสถานะอ่านแล้ว</li>
+      <li><b>สิทธิ์ทดลองใช้ฟรี</b>: บันทึกว่าบัญชี Google ใดรับสิทธิ์ Crew ฟรีไปแล้ว เพื่อป้องกันการรับซ้ำ</li>
+      <li><b>แบบฟอร์มแจ้งปัญหา / ติดต่อ</b>: ประเภทเรื่อง ข้อความ ช่องทางติดต่อกลับ (ถ้าระบุ) ข้อมูลเทคนิคเบื้องต้น (รุ่นเบราว์เซอร์ โหมดแอป ธีม ขนาดจอ เวอร์ชันแอป) และรหัสบัญชีหากส่งขณะล็อกอิน ระบบเก็บค่าแฮชของหมายเลข IP (ไม่ใช่ IP จริง) เพื่อกันสแปม และไม่แนบข้อมูลยอดเงินใดๆ</li>
+    </ul>
+    <p>ผู้ดูแลระบบเข้าถึงข้อมูลบัญชี แรงก์ ดาว Gold Streak และคำสั่งซื้อ (รวมผลการตรวจสลิป) ได้ผ่านหน้าจัดการที่ป้องกันด้วยรหัสลับ เพื่อดูแลบัญชี ตรวจสอบการชำระเงิน ช่วยแก้ปัญหา และส่งข้อความแจ้งข่าว</p>
+  </section>
+
+  <section id="board">
+    <h2><span class="n">6</span>ข้อมูลที่ผู้ใช้อื่นเห็นได้ (ตารางอันดับ)</h2>
+    <p>ตาราง 10 อันดับประจำเดือนแสดง แรงก์ ดาว จำนวน Gold และจำนวนวันบันทึกต่อเนื่องของเดือนนั้น</p>
+    <ul>
+      <li>ฉายา รถที่ใช้ และรูปโปรไฟล์ที่ตั้งเอง จะแสดงเฉพาะสมาชิก Pro ที่เปิดสวิตช์ “แสดงโปรไฟล์ที่ตั้งเองบนรูปที่แชร์” นอกนั้นจะแสดงชื่อแรงก์และรูปตามหมวดพลังงานแทน</li>
+      <li>ตารางอันดับ<b>ไม่แสดง</b>รายได้ ยอดเงิน หรืออีเมลของใคร</li>
+      <li>คุณกด “ซ่อนฉันจากตารางอันดับ” ได้ในแท็บอันดับ (ตารางอาจใช้เวลาอัปเดตประมาณ 10 นาที)</li>
+    </ul>
+    <p class="muted">รูปสรุปรายได้ที่คุณกดเซฟหรือแชร์ จะสร้างขึ้นในเครื่องของคุณ และจะไปถึงผู้อื่นก็ต่อเมื่อคุณส่งต่อเองเท่านั้น</p>
+  </section>
+
+  <section id="slip">
+    <h2><span class="n">7</span>การชำระเงินและสลิปโอนเงิน</h2>
+    <p>คุณซื้อแพ็กเกจแรงก์ หรือร่วมสนับสนุนผู้พัฒนาและรับ Gold ได้ที่เมนู ตั้งค่า → ร้านค้า โดยสแกน QR พร้อมเพย์ (แม่มณี) ด้วยแอปธนาคารของคุณ แล้วอัปโหลดรูปสลิปเพื่อยืนยัน</p>
+    <h3>ข้อมูลที่เกี่ยวข้อง</h3>
+    <ul>
+      <li><b>คำสั่งซื้อ</b>: เลขที่คำสั่งซื้อ แพ็กเกจ ยอดเงิน สถานะ เวลาที่สร้างและชำระ และรหัสบัญชีของคุณ</li>
+      <li><b>รูปสลิป</b>: แอปส่งรูปผ่านเซิร์ฟเวอร์ของเราไปที่ผู้ให้บริการตรวจสลิปทันที <b>เราไม่เก็บรูปสลิปไว้</b> ก่อนส่ง แอปอาจย่อขนาดรูปในเครื่องของคุณ</li>
+      <li><b>ผลการตรวจสลิป</b> ที่เราเก็บไว้กับคำสั่งซื้อ ได้แก่ เลขอ้างอิงรายการ ยอดเงิน วันเวลาโอน ธนาคาร ชื่อผู้โอนและผู้รับตามที่แสดงบนสลิป เลขบัญชีแบบปิดบางส่วน (เช่น xxx-x-x1234) และรหัสร้านค้าผู้รับ</li>
+    </ul>
+    <h3>วัตถุประสงค์</h3>
+    <ul>
+      <li>ยืนยันว่าการโอนเกิดขึ้นจริง โอนเข้าบัญชีร้านของ RideOn และยอดตรงกับคำสั่งซื้อ แล้วจึงเพิ่มแรงก์หรือ Gold ให้บัญชีของคุณ</li>
+      <li>ใช้เลขอ้างอิงรายการ<b>ป้องกันการใช้สลิปซ้ำ</b> (สลิป 1 ใบใช้ได้กับคำสั่งซื้อเดียว)</li>
+      <li>หากตรวจอัตโนมัติไม่ได้ ผู้ดูแลระบบจะตรวจยอดเข้าบัญชีด้วยตนเองโดยใช้ข้อมูลข้างต้น และแจ้งผลในแท็บ “ข้อความ”</li>
+      <li>ตรวจสอบย้อนหลังเมื่อมีข้อโต้แย้งหรือปัญหาการชำระเงินเท่านั้น ไม่ใช้เพื่อวัตถุประสงค์อื่น</li>
+    </ul>
+    <p class="note">เราไม่ได้รับและไม่เก็บรหัสผ่าน PIN หรือข้อมูลเข้าแอปธนาคารของคุณ การโอนเงินเกิดขึ้นในแอปธนาคารของคุณเอง ส่วน Gold ที่ได้จากการร่วมสนับสนุนใช้ได้เฉพาะในแอป ไม่มีมูลค่าเป็นเงิน และแลกคืนเป็นเงินสดไม่ได้</p>
+  </section>
+
+  <section id="share">
+    <h2><span class="n">8</span>การเปิดเผยข้อมูลต่อบุคคลที่สาม</h2>
+    <p><b>เราไม่ขาย ไม่ให้เช่า และไม่แลกเปลี่ยนข้อมูลส่วนบุคคลของคุณ</b> และไม่ใช้ข้อมูลของคุณเพื่อการโฆษณา ข้อมูลจะไปถึงผู้ให้บริการต่อไปนี้เท่าที่จำเป็นต่อการให้บริการเท่านั้น</p>
+    <table>
+      <tr><th>Google</th><td>ยืนยันตัวตนเมื่อคุณเข้าสู่ระบบด้วย Google (Google Identity / OAuth 2.0)</td></tr>
+      <tr><th>Cloudflare</th><td>โฮสต์หน้าเว็บและ API (Cloudflare Workers) และเก็บฐานข้อมูล (Cloudflare D1) รวมถึงบันทึกการเชื่อมต่อทางเทคนิคเพื่อความปลอดภัยของระบบ</td></tr>
+      <tr><th>SlipOK (slipok.com)</th><td>ผู้ให้บริการตรวจสอบสลิปโอนเงินตามหัวข้อ 7 ได้รับรูปสลิปและยอดเงินที่ต้องตรวจ ผู้ให้บริการจะบันทึกข้อมูลสลิปไว้ในระบบของตนเพื่อตรวจสลิปซ้ำและตรวจบัญชีผู้รับ ตามนโยบายของ SlipOK</td></tr>
+      <tr><th>ธนาคารและแม่มณี (SCB)</th><td>ประมวลผลการโอนเงินที่คุณทำในแอปธนาคาร ตามนโยบายของธนาคารแต่ละแห่ง</td></tr>
+    </table>
+    <p class="muted">เราอาจต้องเปิดเผยข้อมูลเมื่อกฎหมายบังคับ หรือเมื่อได้รับคำสั่งจากหน่วยงานที่มีอำนาจตามกฎหมาย</p>
+  </section>
+
+  <section id="keep">
+    <h2><span class="n">9</span>ระยะเวลาเก็บและความปลอดภัย</h2>
+    <ul>
+      <li>ข้อมูลบน Cloud จะเก็บไว้ตราบเท่าที่บัญชียังใช้งานอยู่</li>
+      <li>รายการที่คุณลบ ระบบจะเก็บเครื่องหมายการลบไว้ไม่เกิน 90 วัน เพื่อให้ทุกเครื่องลบตามกันได้ถูกต้อง</li>
+      <li>คำสั่งซื้อและผลการตรวจสลิปจะเก็บไว้ตราบเท่าที่บัญชียังใช้งานอยู่ เพื่อใช้ตรวจสอบย้อนหลังเมื่อมีข้อโต้แย้ง รูปสลิปไม่ถูกเก็บบนเซิร์ฟเวอร์ของเรา</li>
+      <li>เมื่อคุณลบบัญชีบน Cloud ระบบจะลบรายการ การตั้งค่า โปรไฟล์ สถิติ Gold ประวัติร้านค้า คำสั่งซื้อ ข้อความที่ส่งถึงคุณ และเรื่องที่คุณแจ้งผ่านแบบฟอร์มขณะล็อกอินทันที</li>
+      <li>ข้อความจากแบบฟอร์มติดต่อจะเก็บไว้เท่าที่จำเป็นต่อการแก้ปัญหาและพัฒนาแอป และลบได้เมื่อคุณขอ</li>
+      <li>ข้อมูลที่ยังเก็บไว้หลังลบบัญชีมี 2 อย่าง: (1) บันทึกการรับสิทธิ์ทดลองใช้ฟรี (รหัสบัญชี Google อีเมลขณะรับสิทธิ์ และวันที่) เพื่อป้องกันการรับสิทธิ์ซ้ำ และ (2) เลขอ้างอิงรายการของสลิปที่เคยใช้แล้ว โดย<b>ไม่ผูกกับบัญชีของคุณ</b> เพื่อป้องกันการนำสลิปเดิมมาใช้ซ้ำ</li>
+      <li>ข้อมูลสลิปที่ SlipOK บันทึกไว้ เป็นไปตามนโยบายของ SlipOK</li>
+      <li>บันทึกการเชื่อมต่อทางเทคนิคของ Cloudflare เป็นไปตามนโยบายของ Cloudflare</li>
+    </ul>
+    <p>การรับส่งข้อมูลทั้งหมดเข้ารหัสด้วย HTTPS เซสชันลงลายมือชื่อแบบดิจิทัล หน้าผู้ดูแลระบบป้องกันด้วยรหัสลับ และผู้ใช้แต่ละคนเข้าถึงได้เฉพาะข้อมูลของตัวเอง</p>
+  </section>
+
+  <section id="rights">
+    <h2><span class="n">10</span>สิทธิของคุณตาม PDPA</h2>
+    <p>ในฐานะเจ้าของข้อมูล คุณมีสิทธิดังนี้ และใช้สิทธิส่วนใหญ่ได้ด้วยตัวเองในแอป</p>
+    <h3>ขอเข้าถึงและรับสำเนาข้อมูล</h3>
+    <p>เมนู ตั้งค่า → ข้อมูล → <b>สำรองข้อมูล .json</b> (ดาวน์โหลดข้อมูลทั้งหมด ไม่จำกัดจำนวนครั้ง) หรือ <b>ส่งออก .csv</b> สำหรับเปิดใน Google Sheets / Excel ส่วนคำสั่งซื้อดูได้ที่เมนู ประวัติ → <b>บิล</b> หากต้องการสำเนาผลการตรวจสลิป ขอได้ผ่านแบบฟอร์มติดต่อนักพัฒนา</p>
+    <h3>ขอแก้ไขข้อมูล</h3>
+    <p>แก้ไขรายการ การตั้งค่า และโปรไฟล์ได้เองในแอป ข้อมูลที่ซิงค์จะอัปเดตตามโดยอัตโนมัติ</p>
+    <h3>ขอลบข้อมูล</h3>
+    <ul>
+      <li>ข้อมูลบนเครื่อง: เมนู ตั้งค่า → ข้อมูล → <b>ล้างข้อมูล</b></li>
+      <li>บัญชีและข้อมูลบน Cloud: เมนู ตั้งค่า → บัญชี → <b>ลบบัญชีบน Cloud</b> หรือส่งคำขอผ่าน<a href="/?feedback=general">แบบฟอร์มติดต่อนักพัฒนา</a> ขณะล็อกอินด้วยบัญชีที่ต้องการลบ</li>
+    </ul>
+    <h3>ถอนความยินยอมและคัดค้าน</h3>
+    <p>ออกจากระบบเพื่อหยุดซิงค์ได้ทุกเมื่อ ซ่อนตัวเองจากตารางอันดับ หรือปิดการแสดงโปรไฟล์บนรูปที่แชร์ได้ นอกจากนี้คุณยังขอระงับการใช้ข้อมูล หรือคัดค้านการประมวลผลได้ผ่านแบบฟอร์มติดต่อนักพัฒนา</p>
+    <h3>ร้องเรียน</h3>
+    <p>เราจะตอบคำขอภายใน 30 วันนับจากวันที่ได้รับ หากเห็นว่าการจัดการข้อมูลไม่เป็นไปตามกฎหมาย คุณร้องเรียนต่อสำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล (สคส.) ได้</p>
+  </section>
+
+  <section id="change">
+    <h2><span class="n">11</span>การเปลี่ยนแปลงนโยบาย</h2>
+    <p>เราอาจปรับปรุงนโยบายนี้เมื่อมีฟีเจอร์ใหม่หรือกฎหมายเปลี่ยนแปลง โดยจะแก้วันที่ “ปรับปรุงล่าสุด” ด้านบน หากเป็นการเปลี่ยนแปลงที่สำคัญ เราจะแจ้งในแท็บข้อความของแอป</p>
+    <p class="muted">แอปออกแบบมาสำหรับคนขับที่บรรลุนิติภาวะแล้ว และไม่ได้มุ่งให้บริการแก่ผู้เยาว์</p>
+  </section>
+
+  <section id="contact">
+    <h2><span class="n">12</span>ติดต่อนักพัฒนา</h2>
+    <p>มีคำถามเกี่ยวกับข้อมูลส่วนบุคคล ต้องการใช้สิทธิตามนโยบายนี้ หรือแจ้งปัญหาการใช้งาน ส่งข้อความถึงนักพัฒนาได้โดยตรงผ่านแบบฟอร์มในแอป ไม่ต้องล็อกอิน</p>
+    <div class="contact"><a class="mail" href="/?feedback=general">💬 เปิดแบบฟอร์มติดต่อนักพัฒนา</a></div>
+    <p class="muted">หากเป็นคำขอเกี่ยวกับข้อมูลในบัญชี (เช่น ขอลบหรือขอสำเนา) แนะนำให้ส่งขณะล็อกอินอยู่ เพื่อให้ยืนยันได้ว่าเป็นเจ้าของบัญชี และจะได้รับคำตอบในแท็บ “ข้อความ” ของแอป หากไม่ได้ล็อกอิน กรุณาระบุช่องทางติดต่อกลับไว้ในแบบฟอร์ม</p>
+  </section>
+
+  <footer>
+    <a class="back" href="/">← กลับหน้าหลัก</a>
+    <div>© 2569 RideOn — Drive Track Earn · <a href="https://rideonth.app/">rideonth.app</a></div>
+  </footer>
+</main>
+</body>
+</html>
