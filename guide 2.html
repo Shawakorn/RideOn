@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>เริ่มต้นใช้งาน & คู่มือ — RideOn</title>
+<link rel="canonical" href="https://rideonth.app/guide.html">
+<meta name="description" content="เริ่มต้นใช้งาน RideOn: ตั้งค่าช่องรายได้-รายจ่ายที่หน้าเครื่องมือ ลงบันทึกรายวัน และคู่มือแรงก์ ดาว Gold และบันทึกต่อเนื่อง">
+<meta name="theme-color" content="#121817">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="RideOn">
+<meta property="og:title" content="เริ่มต้นใช้งาน & คู่มือ — RideOn">
+<meta property="og:url" content="https://rideonth.app/guide.html">
+<meta property="og:image" content="https://rideonth.app/SharkDrive.png">
+<link rel="icon" type="image/png" href="/SharkDrive.png">
+<script>
+  /* ใช้ธีมเดียวกับแอป (driver-ledger:theme) · ค่าเริ่มต้น = มืด */
+  (function () { var t = 'dark'; try { var p = localStorage.getItem('driver-ledger:theme');
+    if (p === 'light') t = 'light';
+    else if (p === 'auto') { var h = new Date().getHours(); t = h >= 6 && h < 18 ? 'light' : 'dark'; }
+    else if (p === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t); })();
+</script>
+<style>
+  :root, [data-theme=dark] {
+    --bg: #121817; --panel: #1B2321; --panel2: #252F2C; --line: #3A4844; --text: #ECF1EE; --mute: #98A6A1;
+    --gold: #EAB308; --gold-text: #F5C542; --gold-soft: rgba(234, 179, 8, .12); --link: #F5C542;
+  }
+  [data-theme=light] {
+    --bg: #F6F7F4; --panel: #FFFFFF; --panel2: #EDF1ED; --line: #D4DDD7; --text: #16221E; --mute: #586861;
+    --gold: #D19A00; --gold-text: #8A6400; --gold-soft: rgba(209, 154, 0, .12); --link: #8A6400;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.75 "LINE Seed Sans TH", system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  a { color: var(--link); text-underline-offset: 3px; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px 48px; }
+  .top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; text-decoration: none;
+    background: var(--gold); color: #1A1406; font-weight: 700; white-space: nowrap; }
+  .back:active { transform: scale(.97); }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: auto; color: var(--mute); font-size: .875rem; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; }
+  header.hero { padding: 28px 0 8px; }
+  h1 { margin: 0; font-size: 1.75rem; line-height: 1.3; }
+  h1 span { color: var(--gold-text); }
+  .meta { margin-top: 6px; color: var(--mute); font-size: .9rem; }
+  .summary { margin: 20px 0 8px; padding: 16px; border-radius: 20px; background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+  .summary b { color: var(--gold-text); }
+  .summary ul { margin: 8px 0 0; padding-left: 1.2em; }
+  nav.toc { margin: 16px 0; padding: 14px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); font-size: .95rem; }
+  nav.toc ol { margin: 6px 0 0; padding-left: 1.4em; columns: 2 240px; column-gap: 24px; }
+  nav.toc a { text-decoration: none; }
+  section { margin-top: 16px; padding: 18px 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); scroll-margin-top: 76px; }
+  h2 { margin: 0 0 8px; font-size: 1.15rem; line-height: 1.4; display: flex; gap: 10px; align-items: baseline; }
+  h2 .n { flex: none; display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.8rem; border-radius: 9px; background: var(--gold-soft); color: var(--gold-text); font-size: .95rem; }
+  h3 { margin: 14px 0 4px; font-size: 1rem; color: var(--gold-text); }
+  p { margin: 6px 0; }
+  ul { margin: 6px 0; padding-left: 1.25em; }
+  li { margin: 3px 0; }
+  .muted { color: var(--mute); font-size: .92rem; }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: .8rem; color: var(--mute); vertical-align: 1px; }
+  .note { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel2); font-size: .92rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: .92rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px; border-top: 1px solid var(--line); }
+  th { color: var(--mute); font-weight: 600; width: 34%; }
+  .contact { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+  .mail { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--line); text-decoration: none; font-weight: 700; word-break: break-all; }
+  footer { margin-top: 28px; text-align: center; color: var(--mute); font-size: .85rem; }
+  footer .back { margin-bottom: 12px; }
+  @media (max-width: 420px) { h1 { font-size: 1.5rem; } .brand span { display: none; } }
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+  .steps > li { counter-increment: s; position: relative; padding: 10px 12px 10px 48px; border-radius: 14px; background: var(--panel2); margin: 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--gold); color: #1A1406; font-weight: 700; font-size: .9rem; line-height: 1; }
+  .steps b { color: var(--gold-text); }
+  figure.shot { margin: 12px 0 4px; }
+  figure.shot img { display: block; width: 100%; max-width: 380px; margin: 0 auto; height: auto; border-radius: 18px; border: 1px solid var(--line); }
+  figure.shot figcaption { margin-top: 6px; text-align: center; color: var(--mute); font-size: .85rem; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; margin: 14px 0 4px; font-weight: 700; }
+  .flow span { padding: 6px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); }
+  .flow i { font-style: normal; color: var(--gold-text); }
+  .chip { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--gold-text); font-size: .85rem; white-space: nowrap; }
+  .tabs { position: sticky; top: 65px; z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0 0; padding: 4px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line); }
+  .tabs a { display: grid; place-items: center; min-height: 44px; border-radius: 999px; text-decoration: none; font-weight: 700; color: var(--mute); }
+  .tabs a[aria-selected=true] { background: var(--gold); color: #1A1406; }
+  [role=tabpanel][hidden] { display: none; }
+  .manual section { scroll-margin-top: 130px; }
+  @media (min-width: 720px) { .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; } .two figure.shot { margin-top: 0; } }
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="back" href="/">← กลับหน้าหลัก</a>
+  <div class="brand"><img src="/SharkDrive.png" alt=""><span>RideOn — Drive Track Earn</span></div>
+</div></div>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>เริ่มต้นใช้งาน <span>& คู่มือ</span></h1>
+    <div class="meta">ฉบับย่อ (ชั่วคราว) · RideOn v2.1.1 · ปรับปรุงล่าสุด 21 ธันวาคม 2569</div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="หมวดคู่มือ">
+    <a href="#start" id="tab-start" role="tab" aria-controls="panel-start" aria-selected="true">เริ่มต้นใช้งาน</a>
+    <a href="#manual" id="tab-manual" role="tab" aria-controls="panel-manual" aria-selected="false">คู่มือ</a>
+  </nav>
+
+  <div id="panel-start" role="tabpanel" aria-labelledby="tab-start">
+
+  <div class="summary">
+    <b>หลักการง่าย ๆ: ตั้งครั้งเดียว แล้วบันทึกทุกวัน</b>
+    <ul>
+      <li>หน้า <b>เครื่องมือ</b>: เลือกเฉพาะช่องรายได้และรายจ่ายที่คุณใช้จริง ให้ตรงกับการขับของคุณ</li>
+      <li>หน้า <b>บันทึกรายการ</b>: จะแสดงเฉพาะช่องที่คุณเลือกไว้ กรอกตัวเลขของวันนั้นแล้วกด <b>บันทึก</b></li>
+    </ul>
+    <div class="flow" aria-label="ลำดับการใช้งาน"><span>⚙️ เครื่องมือ</span><i>→</i><span>➕ บันทึกรายการ</span><i>→</i><span>📊 Dashboard</span></div>
+  </div>
+
+  <nav class="toc" aria-label="สารบัญ">
+    <b>สารบัญ</b>
+    <ol>
+      <li><a href="#tools">ตั้งค่าที่หน้าเครื่องมือ (ครั้งแรก)</a></li>
+      <li><a href="#record">ลงบันทึกรายวัน</a></li>
+      <li><a href="#after">ดูผลและแก้ไขย้อนหลัง</a></li>
+      <li><a href="#help">ติดปัญหา</a></li>
+    </ol>
+  </nav>
+
+  <section id="tools">
+    <h2><span class="n">1</span>ตั้งค่าที่หน้าเครื่องมือ (ทำครั้งแรกครั้งเดียว)</h2>
+    <div class="two">
+      <figure class="shot"><img src="/assets/guide/tools.jpg" alt="หน้าเครื่องมือ มีการ์ดรายได้สุทธิ อินเซนทีฟ เชื้อเพลิง รายจ่ายคงที่ รายจ่ายอื่นๆ สถิติบนท้องถนน และเป้าหมาย" width="720" height="1132" loading="lazy">
+        <figcaption>เมนูล่าง “เครื่องมือ” · แตะ › เพื่อกางการ์ด</figcaption></figure>
+      <div>
+        <p>เปิดแค่สิ่งที่คุณใช้จริง หน้าบันทึกจะได้สั้นและกรอกเร็ว ทุกการเปลี่ยนแปลง<b>บันทึกอัตโนมัติ</b></p>
+        <ol class="steps">
+          <li><b>รายได้สุทธิ</b>: เปิดเฉพาะแอปที่คุณวิ่ง (เช่น Grab, Bolt, LINE MAN) และรายได้อื่นที่มี เช่น ทิป ช่องที่ปิดจะไม่แสดงในหน้าบันทึก</li>
+          <li><b>อินเซนทีฟ</b>: เปิดแอปที่มีอินเซนทีฟ แล้วใส่ % ที่ถูกหัก แอปจะคำนวณยอดสุทธิที่เข้าจริงให้</li>
+          <li><b>เชื้อเพลิง</b>: เลือกชนิดรถ ได้แก่ ไฟฟ้า น้ำมัน ไฮบริด ปลั๊กอิน หรือแก๊ส ช่องค่าพลังงานในหน้าบันทึกจะเปลี่ยนตาม (เช่น รถไฟฟ้าจะได้ช่อง ชาร์จบ้าน · ชาร์จตู้)</li>
+          <li><b>รายจ่ายคงที่</b>: ใส่ค่าใช้จ่ายประจำ เช่น ค่างวดรถ ประกัน ค่าโทรศัพท์ เลือกได้ว่าจะให้ระบบ<b>เฉลี่ยหักรายวันอัตโนมัติ</b> หรือ<b>กรอกเอง</b>ในหน้าบันทึก</li>
+          <li><b>รายจ่ายอื่นๆ</b> และ <b>สถิติบนท้องถนน</b> (ระยะทาง ชั่วโมง จำนวนเที่ยว เลขไมล์): เปิดเฉพาะช่องที่อยากเก็บ เฉพาะเรื่องรถและการวิ่งงาน ไม่ต้องใส่ค่าใช้จ่ายส่วนตัว</li>
+          <li><b>เป้าหมาย</b>: ตั้งรายได้ที่อยากได้ต่อวัน เพื่อดูความคืบหน้าใน Dashboard</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="record">
+    <h2><span class="n">2</span>ลงบันทึกรายวันที่หน้าบันทึกรายการ</h2>
+    <div class="two">
+      <figure class="shot"><img src="/assets/guide/record.jpg" alt="หน้าบันทึกรายการ มีตัวเลือกวันที่ การ์ดรายได้สุทธิ อินเซนทีฟ เชื้อเพลิง และแถบเหลือสุทธิวันนี้พร้อมปุ่มบันทึก" width="720" height="1209" loading="lazy">
+        <figcaption>เมนูล่าง “บันทึกรายการ” · แสดงเฉพาะช่องที่ตั้งไว้</figcaption></figure>
+      <div>
+        <ol class="steps">
+          <li><b>เลือกวันที่</b>: ค่าเริ่มต้นคือวันนี้ กด ‹ › หรือแตะวันที่ เพื่อบันทึกย้อนหลัง</li>
+          <li><b>กรอกรายได้</b> ของแต่ละแอป ส่วนอินเซนทีฟให้กรอก<b>ยอดก่อนหัก</b> ระบบจะแสดงยอดที่ถูกหักและยอดสุทธิที่เข้าจริงให้</li>
+          <li><b>กรอกรายจ่าย</b> เช่น ค่าชาร์จหรือค่าน้ำมัน และค่าใช้จ่ายของวันนั้น ช่องไหนไม่มีปล่อยเป็น 0 ได้</li>
+          <li>ดูยอด <b>“เหลือสุทธิวันนี้”</b> ที่แถบด้านล่าง แล้วกด <b>บันทึก</b></li>
+        </ol>
+        <p class="note">อยากเพิ่มหรือซ่อนช่อง? กดปุ่ม <span class="chip">เลือกช่อง ›</span> <span class="chip">ปรับเรท ›</span> <span class="chip">แก้โหมด ›</span> ที่หัวการ์ด ระบบจะพาไปการ์ดที่ตรงกันในหน้าเครื่องมือทันที</p>
+        <p class="muted">เข้าสู่ระบบด้วย Google (ตั้งค่า → บัญชี) เพื่อซิงค์ข้ามเครื่อง และสะสม Gold กับวันบันทึกต่อเนื่อง (Streak) โดยบันทึกและซิงค์ภายใน 3 วันของวันนั้น</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="after">
+    <h2><span class="n">3</span>ดูผลและแก้ไขย้อนหลัง</h2>
+    <ul>
+      <li><b>Dashboard</b>: สรุปรายได้ รายจ่าย และเงินที่เหลือ เป็นรายวัน รายสัปดาห์ หรือรายเดือน พร้อมความคืบหน้าตามเป้าหมาย</li>
+      <li><b>ประวัติ → รายการ</b>: เลือกเดือน แล้วกด <b>แก้ไข</b> หรือ <b>ลบ</b> รายการของวันใดก็ได้</li>
+      <li><b>ประวัติ → อันดับ / ข้อความ / บิล</b>: ดูตารางอันดับประจำเดือน ข้อความจากระบบ และคำสั่งซื้อ</li>
+    </ul>
+  </section>
+
+  <section id="help">
+    <h2><span class="n">4</span>ติดปัญหา</h2>
+    <p>คู่มือนี้เป็นฉบับย่อชั่วคราว รายละเอียดเพิ่มเติมจะตามมาเร็ว ๆ นี้ ระหว่างนี้หากใช้งานไม่เข้าใจหรือพบปัญหา ส่งข้อความหานักพัฒนาได้เลย ไม่ต้องล็อกอิน</p>
+    <div class="contact"><a class="mail" href="/?feedback=general">💬 เปิดแบบฟอร์มติดต่อนักพัฒนา</a></div>
+  </section>
+
+  </div>
+
+  <div id="panel-manual" class="manual" role="tabpanel" aria-labelledby="tab-manual" hidden>
+  <nav class="toc" aria-label="สารบัญคู่มือ">
+    <b>สารบัญ</b>
+    <ol>
+      <li><a href="#stars">ดาว (สูงสุด 5 ดวง)</a></li>
+      <li><a href="#rank">แรงก์และสิทธิ์ Pro</a></li>
+      <li><a href="#gold">Gold</a></li>
+      <li><a href="#streak">บันทึกต่อเนื่อง</a></li>
+    </ol>
+  </nav>
+
+  <section id="stars">
+    <h2><span class="n">1</span>ดาว (สูงสุด 5 ดวง)</h2>
+    <p>ดาวที่แสดงใต้ตราแรงก์มาจาก 3 ช่องทาง รวมกันแล้วแสดงไม่เกิน 5 ดวง</p>
+    <ol class="steps">
+      <li><b>ดาวจากอายุ Pro ต่อเนื่อง</b><br>เป็นสมาชิก Pro (Crew ขึ้นไป รวมสิทธิ์ Crew ฟรีเดือนแรก) ต่อเนื่องครบทุก 365 วัน ได้ 1 ดวง · ต่ออายุหรืออัปเกรดทันภายในช่วงผ่อนผัน 7 วันหลังหมดอายุ = นับต่อเนื่อง · ถ้าเลยช่วงผ่อนผันจนกลับเป็น Cabin Boy จะเริ่มนับใหม่</li>
+      <li><b>ดาวต่ออายุแรงก์เดิม</b><br>ต่ออายุแรงก์เดิมก่อนหมดหรือภายในช่วงผ่อนผัน ได้ +1 ดวงต่อครั้ง · เปลี่ยน/อัปเกรดแรงก์ ดาวส่วนนี้เริ่มที่ 0 ใหม่ · หลุดเป็น Cabin Boy ดาวส่วนนี้หายไป</li>
+      <li><b>ดาวซื้อ/แลก (ถาวร)</b><br>ดาวที่ซื้อหรือแลกมา ติดตัวตลอด แม้อัปเกรดแรงก์หรือกลับเป็น Cabin Boy</li>
+    </ol>
+    <p class="note">สมาชิก Pro แสดงดาวรวมทั้ง 3 ช่องทาง · Cabin Boy แสดงเฉพาะดาวซื้อ/แลก · ผู้ใช้ที่ยังไม่ได้เข้าสู่ระบบและซิงค์ จะไม่มีดาว</p>
+  </section>
+
+  <section id="rank">
+    <h2><span class="n">2</span>แรงก์และสิทธิ์ Pro</h2>
+    <p>แรงก์ Pro (Crew, Navigator, Quartermaster, Captain, Pirate King) ปลดล็อกทุกฟีเจอร์เหมือนกัน ต่างกันที่ระยะเวลาและตัวคูณ Gold · หมดอายุแล้วยังมีช่วงผ่อนผัน 7 วันให้ต่ออายุโดยไม่เสียแรงก์ · “อายุสมาชิก” ในการ์ดบัญชี = จำนวนวันที่เป็น Pro ต่อเนื่อง</p>
+  </section>
+
+  <section id="gold">
+    <h2><span class="n">3</span>Gold</h2>
+    <p>Gold เป็นแต้มสำหรับใช้ภายในแอปเท่านั้น ไม่มีมูลค่าเป็นเงินและแลกเป็นเงินสดไม่ได้ · บันทึกรายการ 1 วัน = 10 Gold × ตัวคูณแรงก์ (นับเฉพาะรายการย้อนหลังไม่เกิน 3 วัน) · ครบทุก 7 วันต่อเนื่อง +20 Gold · ต่อเนื่องตั้งแต่ 21 วัน ตัวคูณ +0.2x</p>
+  </section>
+
+  <section id="streak">
+    <h2><span class="n">4</span>บันทึกต่อเนื่อง</h2>
+    <p>นับวันที่มีรายการและซิงค์ภายใน 3 วัน (ตัดวันเวลา 00:00 น. เวลาไทย) · แตะช่อง “บันทึกต่อเนื่อง” ในการ์ดบัญชีเพื่อดูสถิติรายเดือนและรายปี</p>
+  </section>
+  </div>
+
+  <footer>
+    <a class="back" href="/">← กลับหน้าหลัก</a>
+    <div>© 2569 RideOn — Drive Track Earn · <a href="/privacy.html">ความเป็นส่วนตัว</a> · <a href="https://rideonth.app/">rideonth.app</a></div>
+  </footer>
+</main>
+<script>
+  /* 2 แถบ: #start (ค่าเริ่มต้น) · #manual หรือหัวข้อในคู่มือ (#stars #rank #gold #streak) เปิดแถบคู่มือ */
+  (function () {
+    var MANUAL = ['manual', 'stars', 'rank', 'gold', 'streak'];
+    function show() {
+      var h = (location.hash || '').slice(1), m = MANUAL.indexOf(h) >= 0;
+      document.getElementById('panel-start').hidden = m; document.getElementById('panel-manual').hidden = !m;
+      document.getElementById('tab-start').setAttribute('aria-selected', String(!m));
+      document.getElementById('tab-manual').setAttribute('aria-selected', String(m));
+      var el = h && h !== 'manual' && h !== 'start' ? document.getElementById(h) : null;
+      if (el) el.scrollIntoView(); else if (h === 'manual' || h === 'start') window.scrollTo(0, 0);
+    }
+    addEventListener('hashchange', show); show();
+  })();
+</script>
+</body>
+</html>
